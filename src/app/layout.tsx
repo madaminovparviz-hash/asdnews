@@ -4,6 +4,7 @@ import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/church/theme-provider";
 import { CHURCH } from "@/lib/site";
+import { Analytics } from "@vercel/analytics/next";
 
 // Both fonts fully support Cyrillic (Russian + Tajik).
 const inter = Inter({
@@ -115,6 +116,7 @@ export default function RootLayout({
       >
         <ThemeProvider>{children}</ThemeProvider>
         <Toaster position="top-center" richColors />
+        <Analytics />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(churchJsonLd) }}
