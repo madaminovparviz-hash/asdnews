@@ -11,7 +11,7 @@ import {
   Share2,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { useSite, type Lang } from '@/lib/i18n';
+import { pathFor, useSite, type Lang } from '@/lib/i18n';
 import {
   CATEGORY_STYLES,
   dayKey,
@@ -29,7 +29,7 @@ function EventShareButton({ event }: { event: LocalizedEvent }) {
   const { t, lang } = useSite();
   const share = async () => {
     const text = `${event.title} — ${formatEventDate(event.date, t)} ${event.time}`;
-    const url = `${window.location.origin}/#/${lang}/news`;
+    const url = `${window.location.origin}${pathFor(lang, 'news')}`;
     try {
       if (typeof navigator.share === 'function') {
         await navigator.share({ title: event.title, text, url });

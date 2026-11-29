@@ -7,13 +7,13 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
-import { useSite } from '@/lib/i18n';
+import { pathFor, useSite } from '@/lib/i18n';
 import { CHURCH } from '@/lib/site';
 import { FadeIn } from './fade-in';
 import { PageHeader } from './section-heading';
 
 export function FaqPage() {
-  const { t, navigate } = useSite();
+  const { lang, t, navigate } = useSite();
 
   const goContact = (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
@@ -56,7 +56,7 @@ export function FaqPage() {
             <p className="mx-auto mt-2 max-w-md leading-relaxed text-white/85">{t.faq.band.text}</p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <a
-                href="#/contact"
+                href={pathFor(lang, 'contact')}
                 onClick={goContact}
                 className="inline-flex min-h-[48px] items-center rounded-full bg-gold px-6 text-sm font-bold text-[#3A2E10] shadow transition-all hover:-translate-y-0.5 hover:bg-[#cfab52] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >

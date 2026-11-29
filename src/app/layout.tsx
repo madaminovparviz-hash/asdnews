@@ -43,6 +43,14 @@ export const metadata: Metadata = {
     type: "website",
     locale: "ru_RU",
     alternateLocale: ["tg_TJ"],
+    images: [
+      {
+        url: "/images/hero.jpg",
+        width: 1440,
+        height: 720,
+        alt: "Церковь Адвентистов Седьмого Дня в Душанбе",
+      },
+    ],
   },
   icons: {
     icon: [
@@ -59,6 +67,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Церковь Адвентистов Седьмого Дня в Душанбе",
     description: "Место веры, надежды и любви в сердце Душанбе. Хуш омадед!",
+    images: ["/images/hero.jpg"],
   },
 };
 

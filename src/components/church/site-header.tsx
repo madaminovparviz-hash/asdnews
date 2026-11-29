@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { Menu, X } from 'lucide-react';
-import { PAGES, useSite, type Lang, type PageId } from '@/lib/i18n';
+import { PAGES, pathFor, useSite, type Lang, type PageId } from '@/lib/i18n';
 import { ThemeToggle } from './theme-toggle';
 import { cn } from '@/lib/utils';
 
@@ -66,7 +66,7 @@ export function SiteHeader() {
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 md:h-20 lg:px-8">
         {/* Brand */}
         <a
-          href={`#/${lang}/home`}
+          href={pathFor(lang, 'home')}
           onClick={go('home')}
           aria-label={`${t.meta.brand} ${t.meta.brandCity}`}
           className="flex items-center gap-3 rounded-xl transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -96,7 +96,7 @@ export function SiteHeader() {
           {PAGES.map((id) => (
             <a
               key={id}
-              href={`#/${lang}/${id}`}
+              href={pathFor(lang, id)}
               onClick={go(id)}
               aria-current={page === id ? 'page' : undefined}
               className={cn(
@@ -151,7 +151,7 @@ export function SiteHeader() {
             {PAGES.map((id) => (
               <li key={id}>
                 <a
-                  href={`#/${lang}/${id}`}
+                  href={pathFor(lang, id)}
                   onClick={go(id)}
                   aria-current={page === id ? 'page' : undefined}
                   className={cn(

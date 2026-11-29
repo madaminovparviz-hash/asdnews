@@ -13,7 +13,7 @@ import {
   Sunrise,
   Timer,
 } from 'lucide-react';
-import { useSite, type PageId } from '@/lib/i18n';
+import { pathFor, useSite, type PageId } from '@/lib/i18n';
 import { CATEGORY_STYLES, formatEventDate, getUpcomingEvents } from '@/lib/events';
 import { CHURCH } from '@/lib/site';
 import { FadeIn } from './fade-in';
@@ -31,7 +31,7 @@ function getNextSabbath(now: Date): Date {
 }
 
 function NextServiceCard() {
-  const { t, navigate } = useSite();
+  const { lang, t, navigate } = useSite();
   const [now, setNow] = useState<Date | null>(null);
 
   useEffect(() => {
@@ -111,7 +111,7 @@ function NextServiceCard() {
       </p>
       <p className="mt-2 text-sm font-medium text-foreground/80">{t.home.nextService.welcome}</p>
       <a
-        href="#/schedule"
+        href={pathFor(lang, 'schedule')}
         onClick={go}
         className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary transition-colors hover:text-gold-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
       >
@@ -123,7 +123,7 @@ function NextServiceCard() {
 }
 
 export function HomePage() {
-  const { t, navigate } = useSite();
+  const { lang, t, navigate } = useSite();
   const go = (id: PageId) => (
     e: React.MouseEvent<HTMLAnchorElement>,
   ) => {
@@ -166,7 +166,7 @@ export function HomePage() {
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 <a
-                  href="#/schedule"
+                  href={pathFor(lang, 'schedule')}
                   onClick={go('schedule')}
                   className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-primary px-7 text-sm font-semibold text-primary-foreground shadow-md transition-all hover:-translate-y-0.5 hover:bg-[#274C69] hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 >
@@ -174,7 +174,7 @@ export function HomePage() {
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </a>
                 <a
-                  href="#/about"
+                  href={pathFor(lang, 'about')}
                   onClick={go('about')}
                   className="inline-flex min-h-[48px] items-center gap-2 rounded-full border border-border bg-card/80 px-7 text-sm font-semibold text-foreground shadow-sm backdrop-blur transition-all hover:-translate-y-0.5 hover:border-gold/50 hover:bg-gold-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 >
@@ -244,7 +244,7 @@ export function HomePage() {
                 ))}
               </dl>
               <a
-                href="#/about"
+                href={pathFor(lang, 'about')}
                 onClick={go('about')}
                 className="mt-7 inline-flex items-center gap-1.5 rounded text-sm font-semibold text-primary transition-colors hover:text-gold-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
@@ -287,7 +287,7 @@ export function HomePage() {
 
               <div className="flex shrink-0 flex-wrap items-center gap-3">
                 <a
-                  href="#/onevoice"
+                  href={pathFor(lang, 'onevoice')}
                   onClick={go('onevoice')}
                   className="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-gold px-6 text-sm font-bold text-[#22435F] shadow-lg transition-all hover:bg-gold-light hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                 >
@@ -345,7 +345,7 @@ export function HomePage() {
         </div>
         <div className="mt-10 text-center">
           <a
-            href="#/schedule"
+            href={pathFor(lang, 'schedule')}
             onClick={go('schedule')}
             className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-border bg-card px-6 text-sm font-semibold text-foreground shadow-sm transition-all hover:border-gold/50 hover:bg-gold-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
@@ -366,7 +366,7 @@ export function HomePage() {
               subtitle={t.home.events.subtitle}
             />
             <a
-              href="#/news"
+              href={pathFor(lang, 'news')}
               onClick={go('news')}
               className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
@@ -443,7 +443,7 @@ export function HomePage() {
                 <p className="mt-3 leading-relaxed text-white/85">{t.home.ctaBand.text}</p>
               </div>
               <a
-                href="#/contact"
+                href={pathFor(lang, 'contact')}
                 onClick={go('contact')}
                 className="inline-flex min-h-[52px] shrink-0 items-center gap-2 rounded-full bg-gold px-8 text-sm font-bold text-[#3A2E10] shadow-lg transition-all hover:-translate-y-0.5 hover:bg-[#cfab52] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >

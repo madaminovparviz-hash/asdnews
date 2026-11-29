@@ -9,7 +9,7 @@ import {
   MapPin,
   Phone,
 } from 'lucide-react';
-import { useSite } from '@/lib/i18n';
+import { pathFor, useSite } from '@/lib/i18n';
 import {
   nextOccurrence,
   parseTimeRange,
@@ -24,7 +24,7 @@ import { PageHeader, SectionHeading } from './section-heading';
 import { cn } from '@/lib/utils';
 
 export function SchedulePage() {
-  const { t, navigate } = useSite();
+  const { lang, t, navigate } = useSite();
   const go = (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
     navigate('contact');
@@ -142,7 +142,7 @@ export function SchedulePage() {
                 {CHURCH.phoneDisplay}
               </a>
               <a
-                href="#/contact"
+                href={pathFor(lang, 'contact')}
                 onClick={go}
                 className="mt-6 inline-flex w-fit items-center gap-1.5 rounded text-sm font-semibold text-primary transition-colors hover:text-gold-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >

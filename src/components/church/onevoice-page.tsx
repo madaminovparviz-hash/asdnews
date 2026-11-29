@@ -53,13 +53,17 @@ const PILLAR_ICONS = {
 export function OneVoicePage() {
   const { t, navigate } = useSite();
   const ov = t.onevoice;
-  const [countdown, setCountdown] = useState<TimeRemaining>(calculateCountdown);
+  const [countdown, setCountdown] = useState<TimeRemaining | null>(null);
 
   useEffect(() => {
+    const raf = requestAnimationFrame(() => setCountdown(calculateCountdown()));
     const timer = setInterval(() => {
       setCountdown(calculateCountdown());
     }, 1000);
-    return () => clearInterval(timer);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearInterval(timer);
+    };
   }, []);
 
   const copyPageLink = () => {
@@ -120,7 +124,7 @@ export function OneVoicePage() {
               <div className="mt-4 grid grid-cols-4 gap-2 sm:gap-4">
                 <div className="flex flex-col items-center rounded-xl bg-navy/80 p-3 sm:p-4 border border-white/10 shadow-inner">
                   <span className="font-display text-2xl font-black text-white sm:text-4xl md:text-5xl">
-                    {countdown.days}
+                    {countdown ? countdown.days : '--'}
                   </span>
                   <span className="mt-1 text-[10px] font-medium uppercase tracking-wider text-white/60 sm:text-xs">
                     {ov.countdownDays}
@@ -128,7 +132,7 @@ export function OneVoicePage() {
                 </div>
                 <div className="flex flex-col items-center rounded-xl bg-navy/80 p-3 sm:p-4 border border-white/10 shadow-inner">
                   <span className="font-display text-2xl font-black text-white sm:text-4xl md:text-5xl">
-                    {String(countdown.hours).padStart(2, '0')}
+                    {countdown ? String(countdown.hours).padStart(2, '0') : '--'}
                   </span>
                   <span className="mt-1 text-[10px] font-medium uppercase tracking-wider text-white/60 sm:text-xs">
                     {ov.countdownHours}
@@ -136,7 +140,7 @@ export function OneVoicePage() {
                 </div>
                 <div className="flex flex-col items-center rounded-xl bg-navy/80 p-3 sm:p-4 border border-white/10 shadow-inner">
                   <span className="font-display text-2xl font-black text-white sm:text-4xl md:text-5xl">
-                    {String(countdown.minutes).padStart(2, '0')}
+                    {countdown ? String(countdown.minutes).padStart(2, '0') : '--'}
                   </span>
                   <span className="mt-1 text-[10px] font-medium uppercase tracking-wider text-white/60 sm:text-xs">
                     {ov.countdownMinutes}
@@ -144,7 +148,7 @@ export function OneVoicePage() {
                 </div>
                 <div className="flex flex-col items-center rounded-xl bg-navy/80 p-3 sm:p-4 border border-white/10 shadow-inner">
                   <span className="font-display text-2xl font-black text-gold sm:text-4xl md:text-5xl">
-                    {String(countdown.seconds).padStart(2, '0')}
+                    {countdown ? String(countdown.seconds).padStart(2, '0') : '--'}
                   </span>
                   <span className="mt-1 text-[10px] font-medium uppercase tracking-wider text-gold/80 sm:text-xs">
                     {ov.countdownSeconds}

@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { Clock, Heart, Mail, MapPin, Phone, Send, Instagram, Youtube } from 'lucide-react';
-import { PAGES, useSite, type PageId } from '@/lib/i18n';
+import { PAGES, pathFor, useSite, type PageId } from '@/lib/i18n';
 import { CHURCH } from '@/lib/site';
 import { WhatsappIcon } from './messenger-icons';
 
@@ -27,7 +27,7 @@ export function SiteFooter() {
           {/* Brand */}
           <div>
             <a
-              href={`#/${lang}/home`}
+              href={pathFor(lang, 'home')}
               onClick={go('home')}
               className="flex w-fit items-center gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
             >
@@ -79,7 +79,7 @@ export function SiteFooter() {
               {PAGES.map((id) => (
                 <li key={id}>
                   <a
-                    href={`#/${lang}/${id}`}
+                    href={pathFor(lang, id)}
                     onClick={go(id)}
                     aria-current={page === id ? 'page' : undefined}
                     className={`inline-flex min-h-[32px] items-center rounded text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold ${
@@ -119,7 +119,7 @@ export function SiteFooter() {
             <ul className="mt-4 space-y-3 text-sm text-white/75">
               <li className="flex items-start gap-2.5">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-gold/80" aria-hidden="true" />
-                <span>{CHURCH.addressFull}</span>
+                <span>{t.contact.info.address}</span>
               </li>
               <li>
                 <a
