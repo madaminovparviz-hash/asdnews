@@ -1,13 +1,13 @@
 import type { MetadataRoute } from 'next';
 import { LANGS, PAGES, pathFor } from '@/lib/i18n/config';
+import { SITE_URL } from '@/lib/site';
+
+const LAST_MODIFIED = new Date('2026-12-03T00:00:00Z');
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = 'https://www.asdtj.org';
-  const lastModified = new Date();
-
   return PAGES.flatMap((page) => {
-    const ruUrl = `${baseUrl}${pathFor('ru', page)}`;
-    const tjUrl = `${baseUrl}${pathFor('tj', page)}`;
+    const ruUrl = `${SITE_URL}${pathFor('ru', page)}`;
+    const tjUrl = `${SITE_URL}${pathFor('tj', page)}`;
     const changeFrequency =
       page === 'news' || page === 'schedule' ? 'weekly' : 'monthly';
     const priority =
@@ -18,14 +18,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
           : 0.8;
 
     return LANGS.map((lang) => ({
-      url: `${baseUrl}${pathFor(lang, page)}`,
-      lastModified,
+      url: `${SITE_URL}${pathFor(lang, page)}`,
+      lastModified: LAST_MODIFIED,
       changeFrequency,
       priority,
       alternates: {
         languages: {
           ru: ruUrl,
           tg: tjUrl,
+          'x-default': ruUrl,
         },
       },
     }));

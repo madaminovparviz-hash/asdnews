@@ -1,4 +1,7 @@
-/** Shared contact constants for the Dushanbe Seventh-day Adventist church site. */
+/** Shared site & contact constants for the Dushanbe Seventh-day Adventist church site. */
+export const SITE_URL = 'https://www.asdtj.org';
+export const SITE_TIMEZONE = 'Asia/Dushanbe';
+
 export const CHURCH = {
   address: 'улица Борбад, 117',
   addressFull: 'улица Борбад, 117, Душанбе, Таджикистан',

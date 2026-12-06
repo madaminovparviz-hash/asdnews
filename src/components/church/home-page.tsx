@@ -1,7 +1,5 @@
-'use client';
-
-import { useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import {
   ArrowRight,
   CalendarDays,
@@ -11,132 +9,22 @@ import {
   Quote,
   Radio,
   Sunrise,
-  Timer,
 } from 'lucide-react';
-import { pathFor, useSite, type PageId } from '@/lib/i18n';
+import { getDictionary, pathFor, type Lang } from '@/lib/i18n/config';
 import { CATEGORY_STYLES, formatEventDate, getUpcomingEvents } from '@/lib/events';
-import { CHURCH } from '@/lib/site';
 import { FadeIn } from './fade-in';
+import { NextServiceCard } from './next-service-card';
 import { SectionHeading } from './section-heading';
 import { cn } from '@/lib/utils';
 
-/** Next Saturday 09:00 local time. */
-function getNextSabbath(now: Date): Date {
-  const d = new Date(now);
-  d.setHours(9, 0, 0, 0);
-  const delta = (6 - d.getDay() + 7) % 7;
-  d.setDate(d.getDate() + delta);
-  if (d.getTime() <= now.getTime()) d.setDate(d.getDate() + 7);
-  return d;
-}
-
-function NextServiceCard() {
-  const { lang, t, navigate } = useSite();
-  const [now, setNow] = useState<Date | null>(null);
-
-  useEffect(() => {
-    // Defer first tick past hydration, then refresh every 30s
-    const raf = requestAnimationFrame(() => setNow(new Date()));
-    const timer = window.setInterval(() => setNow(new Date()), 30_000);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.clearInterval(timer);
-    };
-  }, []);
-
-  const sabbath = useMemo(() => getNextSabbath(now ?? new Date()), [now]);
-  const dateLabel = now
-    ? `${sabbath.getDate()} ${t.common.monthsGenitive[sabbath.getMonth()]}`
-    : t.home.nextService.weekday;
-
-  const diff = now ? Math.max(0, sabbath.getTime() - now.getTime()) : 0;
-  const days = Math.floor(diff / 86_400_000);
-  const hours = Math.floor((diff % 86_400_000) / 3_600_000);
-  const minutes = Math.floor((diff % 3_600_000) / 60_000);
-  const c = t.common.countdown;
-
-  const go = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    e.preventDefault();
-    navigate('schedule');
-  };
-
-  return (
-    <div className="rounded-3xl border border-border/70 bg-card/85 p-6 shadow-[0_24px_70px_-30px_rgba(34,49,63,0.5)] backdrop-blur-md md:p-7">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-xs font-bold uppercase tracking-[0.16em] text-gold-ink">
-          {t.home.nextService.title}
-        </p>
-        <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-          {t.home.nextService.weekday}
-        </span>
-      </div>
-
-      <p className="mt-3 font-display text-2xl font-bold text-foreground">{dateLabel}</p>
-
-      <ul className="mt-4 space-y-2.5">
-        {t.home.nextService.items.map((item) => (
-          <li
-            key={item.label}
-            className="flex items-center justify-between rounded-xl bg-muted/80 px-4 py-2.5"
-          >
-            <span className="flex items-center gap-2 text-sm font-medium text-foreground">
-              <Clock className="h-4 w-4 text-primary" aria-hidden="true" />
-              {item.label}
-            </span>
-            <span className="text-sm font-bold text-primary">{item.time}</span>
-          </li>
-        ))}
-      </ul>
-
-      {now && (
-        <div className="mt-4 flex items-center gap-3 rounded-xl border border-gold/30 bg-gold-soft/60 px-4 py-3">
-          <Timer className="h-5 w-5 shrink-0 text-gold-ink" aria-hidden="true" />
-          <div className="flex items-baseline gap-1.5 text-gold-ink">
-            <span className="font-display text-xl font-bold tabular-nums">{days}</span>
-            <span className="text-xs font-semibold">{c.days}</span>
-            <span className="font-display text-xl font-bold tabular-nums">{hours}</span>
-            <span className="text-xs font-semibold">{c.hours}</span>
-            <span className="font-display text-xl font-bold tabular-nums">{minutes}</span>
-            <span className="text-xs font-semibold">{c.minutes}</span>
-          </div>
-          <span className="ml-auto text-[11px] uppercase tracking-wide text-gold-ink/80">
-            {c.title}
-          </span>
-        </div>
-      )}
-
-      <p className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
-        <MapPin className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-        {t.home.nextService.address}
-      </p>
-      <p className="mt-2 text-sm font-medium text-foreground/80">{t.home.nextService.welcome}</p>
-      <a
-        href={pathFor(lang, 'schedule')}
-        onClick={go}
-        className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary transition-colors hover:text-gold-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
-      >
-        {t.home.nextService.link}
-        <ArrowRight className="h-4 w-4" aria-hidden="true" />
-      </a>
-    </div>
-  );
-}
-
-export function HomePage() {
-  const { lang, t, navigate } = useSite();
-  const go = (id: PageId) => (
-    e: React.MouseEvent<HTMLAnchorElement>,
-  ) => {
-    e.preventDefault();
-    navigate(id);
-  };
-  const upcoming = useMemo(() => getUpcomingEvents(3, t), [t]);
-
+export function HomePage({ lang }: { lang: Lang }) {
+  const t = getDictionary(lang);
+  const upcoming = getUpcomingEvents(3, t.schedule.weekly.items, lang);
   const sermonImages = ['/images/sermon-1.jpg', '/images/sermon-2.jpg', '/images/sermon-3.jpg'];
 
   return (
     <>
-      {/* ---------- Hero ---------- */}
+      {/* ---------- Hero (rendered immediately without FadeIn for optimal LCP) ---------- */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0" aria-hidden="true">
           <Image
@@ -153,7 +41,7 @@ export function HomePage() {
 
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid items-center gap-10 py-14 md:py-20 lg:grid-cols-[1.1fr_0.9fr] lg:py-24">
-            <FadeIn>
+            <div>
               <span className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-card/80 px-4 py-1.5 text-xs font-semibold text-gold-ink shadow-sm backdrop-blur">
                 <Sunrise className="h-3.5 w-3.5" aria-hidden="true" />
                 {t.home.hero.badge}
@@ -165,31 +53,34 @@ export function HomePage() {
                 {t.home.hero.subtitle}
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-3">
-                <a
+                <Link
                   href={pathFor(lang, 'schedule')}
-                  onClick={go('schedule')}
                   className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-primary px-7 text-sm font-semibold text-primary-foreground shadow-md transition-all hover:-translate-y-0.5 hover:bg-[#274C69] hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 >
                   {t.home.hero.ctaPrimary}
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </a>
-                <a
+                </Link>
+                <Link
                   href={pathFor(lang, 'about')}
-                  onClick={go('about')}
                   className="inline-flex min-h-[48px] items-center gap-2 rounded-full border border-border bg-card/80 px-7 text-sm font-semibold text-foreground shadow-sm backdrop-blur transition-all hover:-translate-y-0.5 hover:border-gold/50 hover:bg-gold-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 >
                   {t.home.hero.ctaSecondary}
-                </a>
+                </Link>
               </div>
               <p className="mt-6 flex items-center gap-2 text-sm text-muted-foreground">
                 <MapPin className="h-4 w-4 text-gold" aria-hidden="true" />
                 {t.home.hero.note}
               </p>
-            </FadeIn>
+            </div>
 
-            <FadeIn delay={150} className="lg:justify-self-end lg:w-full lg:max-w-md">
-              <NextServiceCard />
-            </FadeIn>
+            <div className="lg:w-full lg:max-w-md lg:justify-self-end">
+              <NextServiceCard
+                lang={lang}
+                nextService={t.home.nextService}
+                countdown={t.common.countdown}
+                monthsGenitive={t.common.monthsGenitive}
+              />
+            </div>
           </div>
         </div>
       </section>
@@ -243,14 +134,13 @@ export function HomePage() {
                   </div>
                 ))}
               </dl>
-              <a
+              <Link
                 href={pathFor(lang, 'about')}
-                onClick={go('about')}
                 className="mt-7 inline-flex items-center gap-1.5 rounded text-sm font-semibold text-primary transition-colors hover:text-gold-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {t.home.welcome.moreLink}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </a>
+              </Link>
             </FadeIn>
           </div>
         </div>
@@ -286,14 +176,13 @@ export function HomePage() {
               </div>
 
               <div className="flex shrink-0 flex-wrap items-center gap-3">
-                <a
+                <Link
                   href={pathFor(lang, 'onevoice')}
-                  onClick={go('onevoice')}
                   className="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-gold px-6 text-sm font-bold text-[#22435F] shadow-lg transition-all hover:bg-gold-light hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                 >
                   <Play className="h-4 w-4 fill-current" aria-hidden="true" />
                   {t.onevoice.watchVideo}
-                </a>
+                </Link>
               </div>
             </div>
           </div>
@@ -344,14 +233,13 @@ export function HomePage() {
           ))}
         </div>
         <div className="mt-10 text-center">
-          <a
+          <Link
             href={pathFor(lang, 'schedule')}
-            onClick={go('schedule')}
             className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-border bg-card px-6 text-sm font-semibold text-foreground shadow-sm transition-all hover:border-gold/50 hover:bg-gold-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {t.home.sermons.cta}
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </a>
+          </Link>
         </div>
       </section>
 
@@ -365,14 +253,13 @@ export function HomePage() {
               title={t.home.events.title}
               subtitle={t.home.events.subtitle}
             />
-            <a
+            <Link
               href={pathFor(lang, 'news')}
-              onClick={go('news')}
               className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {t.home.events.cta}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </a>
+            </Link>
           </div>
           <div className="mt-10 grid gap-5 md:grid-cols-3">
             {upcoming.map((ev, i) => (
@@ -398,7 +285,7 @@ export function HomePage() {
                     </h3>
                     <p className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
                       <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                      {formatEventDate(ev.date, t)} · {ev.time}
+                      {formatEventDate(ev.date, t.common.monthsGenitive)} · {ev.time}
                     </p>
                   </div>
                 </article>
@@ -424,7 +311,7 @@ export function HomePage() {
             <blockquote className="mt-5 font-display text-xl font-medium leading-relaxed text-[#F3E9D2] md:text-2xl">
               {t.home.verse.text}
             </blockquote>
-            <cite className="mt-4 block text-xs font-bold uppercase tracking-[0.2em] text-gold not-italic">
+            <cite className="mt-4 block text-xs font-bold uppercase tracking-[0.2em] not-italic text-gold">
               {t.home.verse.ref}
             </cite>
           </FadeIn>
@@ -442,14 +329,13 @@ export function HomePage() {
                 </h2>
                 <p className="mt-3 leading-relaxed text-white/85">{t.home.ctaBand.text}</p>
               </div>
-              <a
+              <Link
                 href={pathFor(lang, 'contact')}
-                onClick={go('contact')}
-                className="inline-flex min-h-[52px] shrink-0 items-center gap-2 rounded-full bg-gold px-8 text-sm font-bold text-[#3A2E10] shadow-lg transition-all hover:-translate-y-0.5 hover:bg-[#cfab52] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                className="inline-flex min-h-[52px] shrink-0 items-center gap-2 rounded-full bg-gold px-8 text-sm font-bold text-[#3A2E10] shadow-lg transition-all hover:-translate-y-0.5 hover:bg-gold-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
                 <MapPin className="h-4 w-4" aria-hidden="true" />
                 {t.home.ctaBand.button}
-              </a>
+              </Link>
             </div>
           </div>
         </FadeIn>

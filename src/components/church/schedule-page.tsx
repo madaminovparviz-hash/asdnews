@@ -1,52 +1,30 @@
-'use client';
-
+import Link from 'next/link';
 import {
   ArrowRight,
-  CalendarPlus,
   Clock,
   Heart,
   Lightbulb,
   MapPin,
   Phone,
 } from 'lucide-react';
-import { pathFor, useSite } from '@/lib/i18n';
-import {
-  nextOccurrence,
-  parseTimeRange,
-  SCHEDULE_WEEKDAYS,
-  type LocalizedEvent,
-} from '@/lib/events';
-import { buildEventIcs, downloadIcs } from '@/lib/ics';
+import { getDictionary, pathFor, type Lang } from '@/lib/i18n/config';
+import { getUpcomingEvents } from '@/lib/events';
+import { buildEventsJsonLd } from '@/lib/seo';
 import { CHURCH } from '@/lib/site';
 import { MapEmbed } from './map-embed';
 import { FadeIn } from './fade-in';
+import { JsonLd } from './json-ld';
 import { PageHeader, SectionHeading } from './section-heading';
+import { ScheduleCalendarButton } from './schedule-calendar-button';
 import { cn } from '@/lib/utils';
 
-export function SchedulePage() {
-  const { lang, t, navigate } = useSite();
-  const go = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    e.preventDefault();
-    navigate('contact');
-  };
-
-  const addToCalendar = (index: number, title: string) => {
-    const item = t.schedule.weekly.items[index];
-    const { start, duration } = parseTimeRange(item.time);
-    const synthetic: LocalizedEvent = {
-      id: `schedule-${index}`,
-      date: nextOccurrence(SCHEDULE_WEEKDAYS[index] ?? 5, start),
-      time: start,
-      category: 'worship',
-      title,
-      description: item.desc,
-    };
-    const ics = buildEventIcs(synthetic, duration, CHURCH.addressFull, window.location.origin);
-    downloadIcs(`adventist-dushanbe-${title.toLowerCase().replace(/\s+/g, '-')}.ics`, ics);
-  };
+export function SchedulePage({ lang }: { lang: Lang }) {
+  const t = getDictionary(lang);
+  const upcoming = getUpcomingEvents(4, t.schedule.weekly.items, lang);
 
   return (
     <>
+      <JsonLd data={buildEventsJsonLd(lang, upcoming)} />
       <PageHeader title={t.schedule.title} subtitle={t.schedule.subtitle} />
 
       {/* ---------- Weekly schedule ---------- */}
@@ -56,44 +34,42 @@ export function SchedulePage() {
           {t.schedule.weekly.items.map((item, i) => {
             const isSabbath = item.day === t.schedule.weekly.items[0].day;
             return (
-              <FadeIn key={item.title} delay={(i % 2) * 120}>
-                <article
+              <article
+                key={item.title}
+                className={cn(
+                  'flex h-full gap-5 rounded-3xl border bg-card p-6 shadow-sm transition-shadow hover:shadow-md',
+                  isSabbath ? 'border-gold/50' : 'border-border',
+                )}
+              >
+                <span
                   className={cn(
-                    'flex h-full gap-5 rounded-3xl border bg-card p-6 shadow-sm transition-shadow hover:shadow-md',
-                    isSabbath ? 'border-gold/50' : 'border-border',
+                    'flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl',
+                    isSabbath ? 'bg-gold-soft text-gold-ink' : 'bg-primary/10 text-primary',
                   )}
                 >
-                  <span
-                    className={cn(
-                      'flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl',
-                      isSabbath ? 'bg-gold-soft text-gold-ink' : 'bg-primary/10 text-primary',
-                    )}
-                  >
-                    <Clock className="h-6 w-6" aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-display text-lg font-bold text-foreground">{item.title}</h3>
-                      <span className="rounded-full bg-muted px-3 py-1 text-xs font-bold text-primary">
-                        {item.time}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => addToCalendar(i, item.title)}
-                        aria-label={`${t.common.addToCalendar}: ${item.title}`}
-                        title={t.common.addToCalendar}
-                        className="ml-auto flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-gold-soft hover:text-gold-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        <CalendarPlus className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    </div>
-                    <p className="mt-1 text-xs font-bold uppercase tracking-[0.14em] text-gold-ink">
-                      {item.day}
-                    </p>
-                    <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">{item.desc}</p>
+                  <Clock className="h-6 w-6" aria-hidden="true" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="font-display text-lg font-bold text-foreground">{item.title}</h3>
+                    <span className="rounded-full bg-muted px-3 py-1 text-xs font-bold text-primary">
+                      {item.time}
+                    </span>
+                    <ScheduleCalendarButton
+                      index={i}
+                      title={item.title}
+                      time={item.time}
+                      desc={item.desc}
+                      label={t.common.addToCalendar}
+                      lang={lang}
+                    />
                   </div>
-                </article>
-              </FadeIn>
+                  <p className="mt-1 text-xs font-bold uppercase tracking-[0.14em] text-gold-ink">
+                    {item.day}
+                  </p>
+                  <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">{item.desc}</p>
+                </div>
+              </article>
             );
           })}
         </div>
@@ -141,18 +117,21 @@ export function SchedulePage() {
                 <Phone className="h-4 w-4 text-primary" aria-hidden="true" />
                 {CHURCH.phoneDisplay}
               </a>
-              <a
+              <Link
                 href={pathFor(lang, 'contact')}
-                onClick={go}
                 className="mt-6 inline-flex w-fit items-center gap-1.5 rounded text-sm font-semibold text-primary transition-colors hover:text-gold-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {t.schedule.visitBand.button}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </a>
+              </Link>
             </div>
           </FadeIn>
           <FadeIn delay={120}>
-            <MapEmbed title={t.contact.mapTitle} linkLabel={t.common.directions} className="h-full [&>div]:h-full [&>iframe]:md:h-full [&>iframe]:h-[360px]" />
+            <MapEmbed
+              title={t.contact.mapTitle}
+              linkLabel={t.common.directions}
+              className="h-full [&>div]:h-full [&>iframe]:h-[360px] [&>iframe]:md:h-full"
+            />
           </FadeIn>
         </div>
       </section>
@@ -172,14 +151,13 @@ export function SchedulePage() {
                 <p className="mt-2 leading-relaxed text-muted-foreground">{t.schedule.visitBand.text}</p>
               </div>
             </div>
-            <a
-              href="#/contact"
-              onClick={go}
+            <Link
+              href={pathFor(lang, 'contact')}
               className="inline-flex min-h-[48px] shrink-0 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Lightbulb className="h-4 w-4" aria-hidden="true" />
               {t.schedule.visitBand.button}
-            </a>
+            </Link>
           </div>
         </FadeIn>
       </section>

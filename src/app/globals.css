@@ -9,6 +9,7 @@
   --font-sans: var(--font-inter);
   --font-display: var(--font-manrope);
   --color-gold: var(--gold);
+  --color-gold-light: var(--gold-light);
   --color-gold-soft: var(--gold-soft);
   --color-gold-ink: var(--gold-ink);
   --color-navy: var(--navy);
@@ -75,6 +76,7 @@
   --input: #d9d2c0;
   --ring: #c29b40;
   --gold: #c29b40;
+  --gold-light: #cfab52;
   --gold-soft: #f3e9d2;
   --gold-ink: #7a611f;
   --navy: #22435f;
@@ -113,6 +115,7 @@
   --input: rgba(255, 255, 255, 0.16);
   --ring: #c29b40;
   --gold: #d8b25b;
+  --gold-light: #e3be68;
   --gold-soft: #3a3421;
   --gold-ink: #ecd9ac;
   --navy: #101b25;

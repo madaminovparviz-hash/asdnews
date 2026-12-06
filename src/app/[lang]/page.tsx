@@ -23,5 +23,5 @@ export default async function LangHomePage({
   if (!isValidLang(lang)) {
     notFound();
   }
-  return <HomePage />;
+  return <HomePage lang={lang} />;
 }

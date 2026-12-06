@@ -5,9 +5,11 @@ import {
   isValidPage,
   LANGS,
   SUB_PAGES,
+  type Lang,
   type PageId,
 } from '@/lib/i18n/config';
-import { buildPageMetadata } from '@/lib/seo';
+import { buildBreadcrumbJsonLd, buildPageMetadata } from '@/lib/seo';
+import { JsonLd } from '@/components/church/json-ld';
 import { AboutPage } from '@/components/church/about-page';
 import { SchedulePage } from '@/components/church/schedule-page';
 import { NewsPage } from '@/components/church/news-page';
@@ -19,7 +21,7 @@ import { ContactPage } from '@/components/church/contact-page';
 
 const SUB_PAGE_COMPONENTS: Record<
   Exclude<PageId, 'home'>,
-  () => React.JSX.Element
+  (props: { lang: Lang }) => React.JSX.Element
 > = {
   about: AboutPage,
   schedule: SchedulePage,
@@ -61,5 +63,10 @@ export default async function LangSubPage({
   }
 
   const Page = SUB_PAGE_COMPONENTS[page];
-  return <Page />;
+  return (
+    <>
+      <JsonLd data={buildBreadcrumbJsonLd(lang, page)} />
+      <Page lang={lang} />
+    </>
+  );
 }

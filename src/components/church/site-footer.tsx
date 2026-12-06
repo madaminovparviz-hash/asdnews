@@ -1,21 +1,15 @@
-'use client';
-
 import Image from 'next/image';
+import Link from 'next/link';
 import { Clock, Heart, Mail, MapPin, Phone, Send, Instagram, Youtube } from 'lucide-react';
-import { PAGES, pathFor, useSite, type PageId } from '@/lib/i18n';
+import { getDictionary, PAGES, pathFor, type Lang } from '@/lib/i18n/config';
 import { CHURCH } from '@/lib/site';
 import { WhatsappIcon } from './messenger-icons';
 
 const SOCIAL_ICONS = { Telegram: Send, WhatsApp: WhatsappIcon, Instagram, YouTube: Youtube } as const;
 
-export function SiteFooter() {
-  const { lang, page, t, navigate } = useSite();
+export function SiteFooter({ lang }: { lang: Lang }) {
+  const t = getDictionary(lang);
   const year = new Date().getFullYear();
-
-  const go = (id: PageId) => (e: React.MouseEvent<HTMLAnchorElement>) => {
-    e.preventDefault();
-    navigate(id);
-  };
 
   return (
     <footer className="mt-auto bg-navy text-[#E9EEF3]">
@@ -26,12 +20,11 @@ export function SiteFooter() {
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
           {/* Brand */}
           <div>
-            <a
+            <Link
               href={pathFor(lang, 'home')}
-              onClick={go('home')}
               className="flex w-fit items-center gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
             >
-              <span className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white p-1 ring-1 ring-gold/60 shadow-md">
+              <span className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white p-1 shadow-md ring-1 ring-gold/60">
                 <Image
                   src="/images/logo-badge.png"
                   alt={t.meta.brand}
@@ -46,7 +39,7 @@ export function SiteFooter() {
                   {t.meta.brandCity}
                 </span>
               </span>
-            </a>
+            </Link>
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-white/70">{t.footer.about}</p>
             <p className="mt-5 text-xs font-semibold uppercase tracking-[0.14em] text-white/50">
               {t.footer.followUs}
@@ -78,16 +71,12 @@ export function SiteFooter() {
             <ul className="mt-4 space-y-2.5">
               {PAGES.map((id) => (
                 <li key={id}>
-                  <a
+                  <Link
                     href={pathFor(lang, id)}
-                    onClick={go(id)}
-                    aria-current={page === id ? 'page' : undefined}
-                    className={`inline-flex min-h-[32px] items-center rounded text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold ${
-                      page === id ? 'font-semibold text-gold' : 'text-white/75 hover:text-white'
-                    }`}
+                    className="inline-flex min-h-[32px] items-center rounded text-sm text-white/75 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                   >
                     {t.navLong[id]}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -133,7 +122,7 @@ export function SiteFooter() {
               <li>
                 <a
                   href={CHURCH.emailHref}
-                  className="flex min-h-[32px] items-center gap-2.5 rounded break-all transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                  className="flex min-h-[32px] items-center gap-2.5 break-all rounded transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                 >
                   <Mail className="h-4 w-4 shrink-0 text-gold/80" aria-hidden="true" />
                   {CHURCH.email}

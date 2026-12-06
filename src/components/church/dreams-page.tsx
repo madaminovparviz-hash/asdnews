@@ -1,241 +1,127 @@
-'use client';
-
-import { useState } from 'react';
 import Image from 'next/image';
 import {
-  Sparkles,
+  ArrowRight,
   BookOpen,
+  ChevronDown,
+  Compass,
+  Eye,
+  Heart,
   HelpCircle,
   MessageCircle,
+  Moon,
   Quote,
   Send,
   ShieldCheck,
-  Heart,
-  Moon,
-  Compass,
+  Sparkles,
   Sun,
-  Eye,
-  ArrowRight,
-  ChevronDown,
 } from 'lucide-react';
-import { useSite } from '@/lib/i18n';
-import { FadeIn } from './fade-in';
-import { PageHeader } from './section-heading';
+import { getDictionary, type Lang } from '@/lib/i18n/config';
+import { buildFaqJsonLd } from '@/lib/seo';
 import { CHURCH } from '@/lib/site';
-import { WhatsappIcon } from './messenger-icons';
-import { cn } from '@/lib/utils';
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
+import { DreamsTabs } from './dreams-tabs';
+import { FadeIn } from './fade-in';
+import { JsonLd } from './json-ld';
+import { WhatsappIcon } from './messenger-icons';
+import { PageHeader } from './section-heading';
 
-type TabKey = 'all' | 'understanding' | 'stories' | 'scriptures' | 'faq' | 'contact';
-
-export function DreamsPage() {
-  const { t } = useSite();
+export function DreamsPage({ lang }: { lang: Lang }) {
+  const t = getDictionary(lang);
   const d = t.dreams;
-  const [activeTab, setActiveTab] = useState<TabKey>('all');
 
   const encodedPrefill = encodeURIComponent(d.contactSection.prefillMsg);
   const waUrl = `${CHURCH.whatsappUrl}?text=${encodedPrefill}`;
-  const tgUrl = `${CHURCH.telegramUrl}`;
-
-  const scrollToSection = (id: string) => {
-    setActiveTab('all');
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
+  const tgUrl = CHURCH.telegramUrl;
 
   return (
     <>
+      <JsonLd data={buildFaqJsonLd(d.faqSection.items)} />
       <PageHeader title={d.title} subtitle={d.subtitle} />
 
-      {/* Navigation sub-tabs for convenient jumping */}
-      <nav aria-label="Разделы темы снов" className="sticky top-16 z-40 border-b border-border bg-background/90 backdrop-blur-md transition-all md:top-20">
-        <div className="mx-auto flex max-w-7xl items-center justify-start gap-2 overflow-x-auto px-4 py-3 sm:px-6 md:justify-center lg:px-8">
-          <button
-            type="button"
-            onClick={() => setActiveTab('all')}
-            className={cn(
-              'inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full px-4 text-xs font-semibold uppercase tracking-wider transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-              activeTab === 'all'
-                ? 'bg-primary text-primary-foreground shadow-sm'
-                : 'border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground',
-            )}
-          >
-            {d.tabs.intro}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('understanding');
-              scrollToSection('understanding-section');
-            }}
-            className={cn(
-              'inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full px-4 text-xs font-semibold uppercase tracking-wider transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-              activeTab === 'understanding'
-                ? 'bg-primary text-primary-foreground shadow-sm'
-                : 'border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground',
-            )}
-          >
-            <Compass className="h-3.5 w-3.5" aria-hidden="true" />
-            {d.tabs.understanding}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('stories');
-              scrollToSection('stories-section');
-            }}
-            className={cn(
-              'inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full px-4 text-xs font-semibold uppercase tracking-wider transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-              activeTab === 'stories'
-                ? 'bg-primary text-primary-foreground shadow-sm'
-                : 'border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground',
-            )}
-          >
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            {d.tabs.stories}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('scriptures');
-              scrollToSection('scriptures-section');
-            }}
-            className={cn(
-              'inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full px-4 text-xs font-semibold uppercase tracking-wider transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-              activeTab === 'scriptures'
-                ? 'bg-primary text-primary-foreground shadow-sm'
-                : 'border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground',
-            )}
-          >
-            <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-            {d.tabs.scriptures}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('faq');
-              scrollToSection('faq-section');
-            }}
-            className={cn(
-              'inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full px-4 text-xs font-semibold uppercase tracking-wider transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-              activeTab === 'faq'
-                ? 'bg-primary text-primary-foreground shadow-sm'
-                : 'border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground',
-            )}
-          >
-            <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
-            {d.tabs.faq}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('contact');
-              scrollToSection('contact-section');
-            }}
-            className={cn(
-              'inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full px-4 text-xs font-semibold uppercase tracking-wider transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-              activeTab === 'contact'
-                ? 'bg-gold-ink bg-gold-soft font-bold text-gold-ink shadow-sm ring-1 ring-gold'
-                : 'border border-gold/40 bg-gold-soft/30 text-gold-ink hover:bg-gold-soft',
-            )}
-          >
-            <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-            {d.tabs.contact}
-          </button>
-        </div>
-      </nav>
+      <DreamsTabs ariaLabel={d.tabsNavAria} tabs={d.tabs} />
 
-      {/* 1. HERO SECTION WITH RICH VISUAL BANNER */}
-      <section className="relative overflow-hidden py-12 md:py-20">
+      {/* 1. HERO SECTION (no FadeIn for immediate LCP) */}
+      <section id="dreams-hero" className="relative scroll-mt-36 overflow-hidden py-12 md:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid items-center gap-10 lg:grid-cols-12">
             <div className="lg:col-span-7">
-              <FadeIn>
-                <div className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-gold-soft/50 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-gold-ink">
-                  <Moon className="h-3.5 w-3.5" aria-hidden="true" />
-                  {d.badge}
-                </div>
+              <div className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-gold-soft/50 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-gold-ink">
+                <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+                {d.badge}
+              </div>
 
-                <h1 className="mt-5 font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl md:text-5xl">
-                  {d.hero.title}
-                </h1>
+              <h2 className="mt-5 font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl md:text-5xl">
+                {d.hero.title}
+              </h2>
 
-                <p className="mt-5 text-base font-medium leading-relaxed text-foreground/90 sm:text-lg">
-                  {d.hero.lead}
+              <p className="mt-5 text-base font-medium leading-relaxed text-foreground/90 sm:text-lg">
+                {d.hero.lead}
+              </p>
+
+              <p className="mt-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
+                {d.hero.description}
+              </p>
+
+              <div className="mt-6 rounded-2xl border-l-4 border-gold bg-gold-soft/30 p-4">
+                <p className="text-sm italic text-foreground/90">{d.hero.prophecyQuote}</p>
+                <p className="mt-1.5 text-xs font-bold uppercase tracking-wider text-gold-ink">
+                  — {d.hero.prophecyRef}
                 </p>
+              </div>
 
-                <p className="mt-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
-                  {d.hero.description}
-                </p>
+              <div className="mt-8 flex flex-col gap-3.5 sm:flex-row">
+                <a
+                  href="#contact-section"
+                  className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-2xl bg-primary px-7 text-sm font-bold text-primary-foreground shadow-md transition-all hover:-translate-y-0.5 hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                  {d.hero.ctaShare}
+                </a>
 
-                {/* Prophecy quote block inspired by maninwhite */}
-                <div className="mt-6 rounded-2xl border-l-4 border-gold bg-gold-soft/30 p-4">
-                  <p className="text-sm italic text-foreground/90">{d.hero.prophecyQuote}</p>
-                  <p className="mt-1.5 text-xs font-bold uppercase tracking-wider text-gold-ink">
-                    — {d.hero.prophecyRef}
-                  </p>
-                </div>
-
-                <div className="mt-8 flex flex-col gap-3.5 sm:flex-row">
-                  <button
-                    type="button"
-                    onClick={() => scrollToSection('contact-section')}
-                    className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-2xl bg-primary px-7 text-sm font-bold text-primary-foreground shadow-md transition-all hover:-translate-y-0.5 hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                    {d.hero.ctaShare}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => scrollToSection('stories-section')}
-                    className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-2xl border border-border bg-card px-6 text-sm font-semibold text-foreground transition-all hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <Sparkles className="h-4 w-4 text-gold-ink" aria-hidden="true" />
-                    {d.hero.ctaStories}
-                    <ChevronDown className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                  </button>
-                </div>
-              </FadeIn>
+                <a
+                  href="#stories-section"
+                  className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-2xl border border-border bg-card px-6 text-sm font-semibold text-foreground transition-all hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <Sparkles className="h-4 w-4 text-gold-ink" aria-hidden="true" />
+                  {d.hero.ctaStories}
+                  <ChevronDown className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                </a>
+              </div>
             </div>
 
             {/* Hero Image */}
             <div className="lg:col-span-5">
-              <FadeIn delay={150}>
-                <div className="relative aspect-[4/3] overflow-hidden rounded-3xl border border-border bg-muted shadow-xl sm:aspect-[5/4] lg:aspect-square">
-                  <Image
-                    src="/images/dreams-hero.jpg"
-                    alt={d.hero.title}
-                    fill
-                    sizes="(max-width: 1024px) 100vw, 42vw"
-                    className="object-cover transition-transform duration-700 hover:scale-105"
-                    priority
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-                  <div className="absolute bottom-5 left-5 right-5 text-white">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs font-semibold backdrop-blur-md">
-                      <Sun className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
-                      Человек в белых одеждах
-                    </span>
-                    <p className="mt-2 font-display text-sm font-medium sm:text-base">
-                      «Не бойся. Я — твой Спаситель. Я — Путь, Истина и Жизнь»
-                    </p>
-                  </div>
+              <div className="relative aspect-[4/3] overflow-hidden rounded-3xl border border-border bg-muted shadow-xl sm:aspect-[5/4] lg:aspect-square">
+                <Image
+                  src="/images/dreams-hero.jpg"
+                  alt={d.hero.title}
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 42vw"
+                  className="object-cover transition-transform duration-700 hover:scale-105"
+                  priority
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+                <div className="absolute bottom-5 left-5 right-5 text-white">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs font-semibold backdrop-blur-md">
+                    <Sun className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
+                    {d.hero.imageBadge}
+                  </span>
+                  <p className="mt-2 font-display text-sm font-medium sm:text-base">
+                    {d.hero.imageQuote}
+                  </p>
                 </div>
-              </FadeIn>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 2. UNDERSTANDING DREAMS (ПОНИМАНИЕ СНОВ) */}
+      {/* 2. UNDERSTANDING DREAMS */}
       <section id="understanding-section" className="scroll-mt-32 border-y border-border bg-muted/30 py-14 md:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <FadeIn>
@@ -259,7 +145,6 @@ export function DreamsPage() {
             </p>
           </FadeIn>
 
-          {/* 4 Key Principles Grid */}
           <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {d.understandingSection.principles.map((p, idx) => (
               <FadeIn key={p.num} delay={idx * 80}>
@@ -280,13 +165,12 @@ export function DreamsPage() {
             ))}
           </div>
 
-          {/* Deep Insight Banner with photo */}
           <FadeIn delay={250}>
             <div className="mt-12 grid overflow-hidden rounded-3xl border border-border bg-card shadow-sm md:grid-cols-12">
               <div className="relative min-h-[220px] md:col-span-5 md:min-h-full">
                 <Image
                   src="/images/dreams-light.jpg"
-                  alt="Свет во тьме"
+                  alt={d.understandingSection.lightAlt}
                   fill
                   sizes="(max-width: 768px) 100vw, 40vw"
                   className="object-cover"
@@ -296,7 +180,7 @@ export function DreamsPage() {
               <div className="flex flex-col justify-center p-6 sm:p-8 md:col-span-7 md:p-10">
                 <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gold-ink">
                   <Eye className="h-4 w-4" aria-hidden="true" />
-                  Духовное озарение
+                  {d.understandingSection.insightEyebrow}
                 </div>
                 <h3 className="mt-2 font-display text-xl font-bold text-foreground sm:text-2xl">
                   {d.understandingSection.ramadanNote.title}
@@ -310,7 +194,7 @@ export function DreamsPage() {
         </div>
       </section>
 
-      {/* 3. REAL STORIES SECTION WITH VISUALS */}
+      {/* 3. REAL STORIES SECTION */}
       <section id="stories-section" className="mx-auto max-w-7xl scroll-mt-32 px-4 py-14 sm:px-6 md:py-20 lg:px-8">
         <FadeIn>
           <div className="text-center">
@@ -344,7 +228,7 @@ export function DreamsPage() {
                     {story.title}
                   </h3>
 
-                  <p className="mt-3 text-sm leading-relaxed text-foreground/90 italic md:text-[15px]">
+                  <p className="mt-3 text-sm italic leading-relaxed text-foreground/90 md:text-[15px]">
                     {story.text}
                   </p>
                 </div>
@@ -358,35 +242,33 @@ export function DreamsPage() {
           ))}
         </div>
 
-        {/* Story Illustration Feature (Salim's Rescue from Water) */}
         <FadeIn delay={200}>
           <div className="mt-8 grid overflow-hidden rounded-3xl border border-border bg-card shadow-sm md:grid-cols-12">
             <div className="flex flex-col justify-center p-6 sm:p-8 md:col-span-7 md:p-10">
               <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-primary">
                 <Sparkles className="h-4 w-4" aria-hidden="true" />
-                Спасённые среди шторма
+                {d.storiesSection.stormBadge}
               </span>
               <h3 className="mt-2 font-display text-xl font-bold text-foreground sm:text-2xl">
-                «Я тот, кто может спасти тебя от жизненных бурь»
+                {d.storiesSection.stormTitle}
               </h3>
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
-                Многие свидетельства с сайта maninwhite рассказывают о том, как посреди безнадёжности, болезни или глубокого отчаяния Человек в белом протягивает руку. В этот миг буря внутри сердца сменяется тишиной и уверенностью.
+                {d.storiesSection.stormText}
               </p>
               <div className="mt-6">
-                <button
-                  type="button"
-                  onClick={() => scrollToSection('contact-section')}
+                <a
+                  href="#contact-section"
                   className="inline-flex items-center gap-2 text-sm font-bold text-primary transition-all hover:gap-3 hover:underline"
                 >
-                  Поделиться своей историей
+                  {d.storiesSection.shareCta}
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </button>
+                </a>
               </div>
             </div>
             <div className="relative min-h-[220px] md:col-span-5 md:min-h-full">
               <Image
                 src="/images/dreams-water.jpg"
-                alt="Рука спасения в воде"
+                alt={d.storiesSection.waterAlt}
                 fill
                 sizes="(max-width: 768px) 100vw, 40vw"
                 className="object-cover"
@@ -396,7 +278,7 @@ export function DreamsPage() {
         </FadeIn>
       </section>
 
-      {/* 4. SCRIPTURES SECTION: Quran & Injil */}
+      {/* 4. SCRIPTURES SECTION */}
       <section id="scriptures-section" className="scroll-mt-32 border-y border-border bg-muted/30 py-14 md:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <FadeIn>
@@ -415,7 +297,6 @@ export function DreamsPage() {
           </FadeIn>
 
           <div className="mt-12 grid gap-8 lg:grid-cols-2">
-            {/* Quran quotes */}
             <FadeIn delay={100}>
               <div className="h-full rounded-3xl border border-border bg-card p-6 shadow-sm md:p-8">
                 <div className="flex items-center gap-3">
@@ -426,7 +307,7 @@ export function DreamsPage() {
                     <h3 className="font-display text-lg font-bold text-foreground sm:text-xl">
                       {d.scripturesSection.quranTitle}
                     </h3>
-                    <p className="text-xs text-muted-foreground">Калиматуллах (Слово Аллаха) и Рухуллах (Дух от Него)</p>
+                    <p className="text-xs text-muted-foreground">{d.scripturesSection.quranSubtitle}</p>
                   </div>
                 </div>
 
@@ -436,7 +317,7 @@ export function DreamsPage() {
                       key={q.ref}
                       className="rounded-2xl border-l-4 border-emerald-500 bg-muted/40 p-4 transition-colors"
                     >
-                      <p className="text-sm leading-relaxed text-foreground/90 italic">{q.text}</p>
+                      <p className="text-sm italic leading-relaxed text-foreground/90">{q.text}</p>
                       <footer className="mt-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                         — {q.ref}
                       </footer>
@@ -446,7 +327,6 @@ export function DreamsPage() {
               </div>
             </FadeIn>
 
-            {/* Injil quotes */}
             <FadeIn delay={200}>
               <div className="h-full rounded-3xl border border-border bg-card p-6 shadow-sm md:p-8">
                 <div className="flex items-center gap-3">
@@ -457,7 +337,7 @@ export function DreamsPage() {
                     <h3 className="font-display text-lg font-bold text-foreground sm:text-xl">
                       {d.scripturesSection.injilTitle}
                     </h3>
-                    <p className="text-xs text-muted-foreground">Вечные слова мира, прощения и надежды</p>
+                    <p className="text-xs text-muted-foreground">{d.scripturesSection.injilSubtitle}</p>
                   </div>
                 </div>
 
@@ -467,7 +347,7 @@ export function DreamsPage() {
                       key={q.ref}
                       className="rounded-2xl border-l-4 border-primary bg-muted/40 p-4 transition-colors"
                     >
-                      <p className="text-sm leading-relaxed text-foreground/90 italic">{q.text}</p>
+                      <p className="text-sm italic leading-relaxed text-foreground/90">{q.text}</p>
                       <footer className="mt-2 text-xs font-semibold text-primary">
                         — {q.ref}
                       </footer>
@@ -478,7 +358,6 @@ export function DreamsPage() {
             </FadeIn>
           </div>
 
-          {/* Sidenote about dreams in prophecy */}
           <FadeIn delay={300}>
             <div className="mt-8 rounded-3xl border border-border/80 bg-card p-6 shadow-sm sm:p-8">
               <span className="font-display text-base font-bold text-foreground">
@@ -550,8 +429,7 @@ export function DreamsPage() {
                   {d.contactSection.desc}
                 </p>
 
-                {/* Big direct messenger buttons */}
-                <div className="mt-8 flex w-full flex-col justify-center gap-4 sm:flex-row sm:w-auto">
+                <div className="mt-8 flex w-full flex-col justify-center gap-4 sm:w-auto sm:flex-row">
                   <a
                     href={waUrl}
                     target="_blank"
@@ -573,7 +451,6 @@ export function DreamsPage() {
                   </a>
                 </div>
 
-                {/* Privacy and trust guarantee note */}
                 <div className="mt-8 flex items-center justify-center gap-2 text-xs text-muted-foreground">
                   <ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
                   <span>{d.contactSection.privacyNote}</span>

@@ -12,7 +12,7 @@ interface FadeInProps {
 
 /**
  * Gentle fade-and-rise reveal on scroll.
- * Honours prefers-reduced-motion by showing content immediately.
+ * Honours prefers-reduced-motion and reveals immediately if already in viewport.
  */
 export function FadeIn({ children, className, delay = 0 }: FadeInProps) {
   const ref = useRef<HTMLDivElement>(null);
@@ -21,12 +21,16 @@ export function FadeIn({ children, className, delay = 0 }: FadeInProps) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const inViewport = el.getBoundingClientRect().top < window.innerHeight * 0.96;
+
+    if (reducedMotion || inViewport) {
       const raf = requestAnimationFrame(() => setVisible(true));
       return () => cancelAnimationFrame(raf);
     }
-    // Failsafe: never leave content hidden if the observer misses its window
-    const failsafe = window.setTimeout(() => setVisible(true), 1500);
+
+    const failsafe = window.setTimeout(() => setVisible(true), 800);
     const io = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -37,7 +41,7 @@ export function FadeIn({ children, className, delay = 0 }: FadeInProps) {
           }
         }
       },
-      { threshold: 0.1, rootMargin: '0px 0px -40px 0px' },
+      { threshold: 0.08, rootMargin: '0px 0px -32px 0px' },
     );
     io.observe(el);
     return () => {
@@ -51,8 +55,8 @@ export function FadeIn({ children, className, delay = 0 }: FadeInProps) {
       ref={ref}
       style={delay ? { transitionDelay: `${delay}ms` } : undefined}
       className={cn(
-        'transition-all duration-700 ease-out will-change-transform',
-        visible ? 'translate-y-0 opacity-100' : 'translate-y-5 opacity-0',
+        'transition-all duration-700 ease-out',
+        visible ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0 will-change-transform',
         className,
       )}
     >

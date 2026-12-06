@@ -1,5 +1,3 @@
-'use client';
-
 import Image from 'next/image';
 import {
   BookOpen,
@@ -10,14 +8,14 @@ import {
   Star,
   Sunrise,
 } from 'lucide-react';
-import { useSite } from '@/lib/i18n';
+import { getDictionary, type Lang } from '@/lib/i18n/config';
 import { FadeIn } from './fade-in';
 import { PageHeader, SectionHeading } from './section-heading';
 
 const BELIEF_ICONS = [BookOpen, Sunrise, Star, Leaf, ShieldCheck, HeartHandshake];
 
-export function AboutPage() {
-  const { t } = useSite();
+export function AboutPage({ lang }: { lang: Lang }) {
+  const t = getDictionary(lang);
 
   return (
     <>
@@ -26,12 +24,13 @@ export function AboutPage() {
       {/* ---------- History ---------- */}
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 md:py-24 lg:px-8">
         <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
-          <FadeIn className="relative order-2 lg:order-1">
+          <div className="relative order-2 lg:order-1">
             <div className="relative aspect-[4/3] overflow-hidden rounded-3xl border border-gold/25 shadow-xl">
               <Image
                 src="/images/about.jpg"
                 alt={t.about.history.imageAlt}
                 fill
+                priority
                 sizes="(min-width: 1024px) 50vw, 100vw"
                 className="object-cover"
               />
@@ -42,9 +41,9 @@ export function AboutPage() {
                 {t.home.welcome.stats[0].label}
               </p>
             </div>
-          </FadeIn>
+          </div>
 
-          <FadeIn delay={120} className="order-1 lg:order-2">
+          <div className="order-1 lg:order-2">
             <SectionHeading align="left" eyebrow={t.meta.brandCity} title={t.about.history.title} />
             <p className="mt-6 leading-relaxed text-muted-foreground md:text-lg">
               {t.about.history.p1}
@@ -52,7 +51,7 @@ export function AboutPage() {
             <p className="mt-3 leading-relaxed text-muted-foreground md:text-lg">
               {t.about.history.p2}
             </p>
-          </FadeIn>
+          </div>
         </div>
       </section>
 
