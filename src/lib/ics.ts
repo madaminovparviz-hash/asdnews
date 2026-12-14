@@ -16,7 +16,7 @@ function escapeIcsText(text: string): string {
     .replace(/\\/g, '\\\\')
     .replace(/;/g, '\\;')
     .replace(/,/g, '\\,')
-    .replace(/\n/g, '\\n');
+    .replace(/\r\n?|\n/g, '\\n');
 }
 
 /**

@@ -21,7 +21,7 @@ import { ContactPage } from '@/components/church/contact-page';
 
 const SUB_PAGE_COMPONENTS: Record<
   Exclude<PageId, 'home'>,
-  (props: { lang: Lang }) => React.JSX.Element
+  (props: { lang: Lang }) => React.JSX.Element | Promise<React.JSX.Element>
 > = {
   about: AboutPage,
   schedule: SchedulePage,

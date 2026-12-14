@@ -9,7 +9,7 @@ const OG_IMAGES: Partial<Record<PageId, { url: string; width: number; height: nu
   prayer: { url: '/images/prayer.jpg', width: 1152, height: 864 },
 };
 
-const DEFAULT_OG_IMAGE = { url: '/images/hero.jpg', width: 1440, height: 720 };
+const DEFAULT_OG_IMAGE = { url: '/images/dawn.webp', width: 2042, height: 770 };
 
 export function buildPageMetadata(lang: Lang, page: PageId): Metadata {
   const t = getDictionary(lang);

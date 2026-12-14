@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
-import { Inter, Manrope } from 'next/font/google';
 import { notFound } from 'next/navigation';
 import '../globals.css';
 import { isValidLang, LANGS } from '@/lib/i18n/config';
@@ -10,18 +9,6 @@ import { JsonLd } from '@/components/church/json-ld';
 import { SiteShell } from '@/components/church/site-shell';
 import { ThemeProvider } from '@/components/church/theme-provider';
 import { Toaster } from '@/components/ui/sonner';
-
-const inter = Inter({
-  variable: '--font-inter',
-  subsets: ['latin', 'cyrillic'],
-  display: 'swap',
-});
-
-const manrope = Manrope({
-  variable: '--font-manrope',
-  subsets: ['latin', 'cyrillic'],
-  display: 'swap',
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -70,7 +57,7 @@ export default async function LangLayout({
   return (
     <html lang={lang === 'ru' ? 'ru' : 'tg'} suppressHydrationWarning>
       <body
-        className={`${inter.variable} ${manrope.variable} antialiased bg-background text-foreground`}
+        className="antialiased bg-background text-foreground"
       >
         <ThemeProvider>
           <SiteShell lang={lang}>{children}</SiteShell>

@@ -1,3 +1,4 @@
+import { publicContent } from '@/lib/publications';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
@@ -8,89 +9,39 @@ import {
   Play,
   Quote,
   Radio,
-  Sunrise,
+
 } from 'lucide-react';
 import { getDictionary, pathFor, type Lang } from '@/lib/i18n/config';
-import { CATEGORY_STYLES, formatEventDate, getUpcomingEvents } from '@/lib/events';
+import { CATEGORY_STYLES,dayKey, formatEventDate, getUpcomingEvents } from '@/lib/events';
 import { FadeIn } from './fade-in';
+import {HomeHero} from './home-hero';
 import { NextServiceCard } from './next-service-card';
 import { SectionHeading } from './section-heading';
 import { cn } from '@/lib/utils';
 
-export function HomePage({ lang }: { lang: Lang }) {
+export async function HomePage({ lang }: { lang: Lang }) {
   const t = getDictionary(lang);
-  const upcoming = getUpcomingEvents(3, t.schedule.weekly.items, lang);
+  const {today,time,events,sermons}=await publicContent(lang);
+  const upcoming = getUpcomingEvents(3, t.schedule.weekly.items, events,today,time);
   const sermonImages = ['/images/sermon-1.jpg', '/images/sermon-2.jpg', '/images/sermon-3.jpg'];
+
+  const cards=sermons.length ? sermons.map(p=>({
+    id:p.id, title:p.title,summary:p.description,speaker:p.speaker,
+    dateLabel:p.day.split('-').reverse().join('.'),duration:'',imageAlt:'',cover:p.cover,video:p.video
+  })):t.home.sermons.items.map((s,i)=>({...s,id:String(i),cover:sermonImages[i],dateLabel:'',video:''}));
 
   return (
     <>
-      {/* ---------- Hero (rendered immediately without FadeIn for optimal LCP) ---------- */}
-      <section className="relative overflow-hidden">
-        <div className="absolute inset-0" aria-hidden="true">
-          <Image
-            src="/images/hero.jpg"
-            alt={t.home.hero.imageAlt}
-            fill
-            priority
-            sizes="100vw"
-            className="object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-background via-background/90 to-background/25" />
-          <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-background/30" />
-        </div>
-
-        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid items-center gap-10 py-14 md:py-20 lg:grid-cols-[1.1fr_0.9fr] lg:py-24">
-            <div>
-              <span className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-card/80 px-4 py-1.5 text-xs font-semibold text-gold-ink shadow-sm backdrop-blur">
-                <Sunrise className="h-3.5 w-3.5" aria-hidden="true" />
-                {t.home.hero.badge}
-              </span>
-              <h1 className="mt-5 max-w-xl font-display text-4xl font-extrabold leading-[1.08] tracking-tight text-foreground md:text-5xl lg:text-6xl">
-                {t.home.hero.title}
-              </h1>
-              <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg">
-                {t.home.hero.subtitle}
-              </p>
-              <div className="mt-8 flex flex-wrap items-center gap-3">
-                <Link
-                  href={pathFor(lang, 'schedule')}
-                  className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-primary px-7 text-sm font-semibold text-primary-foreground shadow-md transition-all hover:-translate-y-0.5 hover:bg-[#274C69] hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                >
-                  {t.home.hero.ctaPrimary}
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-                <Link
-                  href={pathFor(lang, 'about')}
-                  className="inline-flex min-h-[48px] items-center gap-2 rounded-full border border-border bg-card/80 px-7 text-sm font-semibold text-foreground shadow-sm backdrop-blur transition-all hover:-translate-y-0.5 hover:border-gold/50 hover:bg-gold-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                >
-                  {t.home.hero.ctaSecondary}
-                </Link>
-              </div>
-              <p className="mt-6 flex items-center gap-2 text-sm text-muted-foreground">
-                <MapPin className="h-4 w-4 text-gold" aria-hidden="true" />
-                {t.home.hero.note}
-              </p>
-            </div>
-
-            <div className="lg:w-full lg:max-w-md lg:justify-self-end">
-              <NextServiceCard
-                lang={lang}
-                nextService={t.home.nextService}
-                countdown={t.common.countdown}
-                monthsGenitive={t.common.monthsGenitive}
-              />
-            </div>
-          </div>
-        </div>
-      </section>
+      <HomeHero lang={lang} hero={t.home.hero}/>
+      <NextServiceCard lang={lang} service={t.home.nextService} months={t.common.monthsGenitive}
+        countdown={t.common.countdown} directions={t.common.directions} initialTime={new Date().getTime()}/>
 
       {/* ---------- Welcome ---------- */}
-      <section className="bg-secondary/60">
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 md:py-24 lg:px-8">
+      <section className="welcome">
+        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 md:py-20 lg:px-8">
           <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
             <FadeIn className="relative">
-              <div className="relative aspect-[4/3] overflow-hidden rounded-3xl border border-gold/25 shadow-xl">
+              <div className="relative aspect-[4/3] overflow-hidden rounded-[1.5rem]">
                 <Image
                   src="/images/about.jpg"
                   alt={t.home.welcome.imageAlt}
@@ -109,7 +60,7 @@ export function HomePage({ lang }: { lang: Lang }) {
               <span className="text-xs font-bold uppercase tracking-[0.18em] text-gold-ink">
                 {t.meta.tagline}
               </span>
-              <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-foreground md:text-4xl">
+              <h2 className="mt-3 font-display text-3xl font-extrabold tracking-tight text-foreground md:text-[2.65rem] md:leading-[1.15]">
                 {t.home.welcome.title}
               </h2>
               <p className="mt-4 leading-relaxed text-muted-foreground md:text-lg">
@@ -122,7 +73,7 @@ export function HomePage({ lang }: { lang: Lang }) {
                 {t.home.welcome.stats.map((s) => (
                   <div
                     key={s.label}
-                    className="rounded-2xl border border-border bg-card p-4 text-center shadow-sm"
+                    className="border-l-2 border-gold/50 pl-3"
                   >
                     <dt className="sr-only">{s.label}</dt>
                     <dd className="font-display text-2xl font-extrabold text-primary md:text-3xl">
@@ -197,36 +148,39 @@ export function HomePage({ lang }: { lang: Lang }) {
           subtitle={t.home.sermons.subtitle}
         />
         <div className="mt-12 grid gap-6 md:grid-cols-3">
-          {t.home.sermons.items.map((sermon, i) => (
-            <FadeIn key={sermon.title} delay={i * 120}>
+          {cards.map((sermon, i) => (
+            <FadeIn key={sermon.id} delay={i * 120}>
               <article className="group h-full overflow-hidden rounded-3xl border border-border bg-card shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-gold/40 hover:shadow-lg">
                 <div className="relative aspect-[3/2] overflow-hidden">
                   <Image
-                    src={sermonImages[i]}
+                    src={sermon.cover}
                     alt={sermon.imageAlt}
                     fill
                     sizes="(min-width: 768px) 33vw, 100vw"
                     className="object-cover transition-transform duration-500 group-hover:scale-105"
                   />
-                  <span className="absolute bottom-3 right-3 rounded-full bg-navy/80 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur">
+                  {sermon.duration&&<span className="absolute bottom-3 right-3 rounded-full bg-navy/80 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur">
                     {sermon.duration}
-                  </span>
+                  </span>}
+                  {sermon.video&&<a className="absolute inset-0 grid place-items-center bg-black/20" href={sermon.video} target="_blank" rel="noopener noreferrer" aria-label={sermon.title}>
+                    <span className="grid h-14 w-14 place-items-center rounded-full bg-white text-navy"><Play className="fill-current" /></span>
+                  </a>}
                 </div>
                 <div className="p-5">
-                  <p className="flex items-center gap-2 text-xs text-muted-foreground">
+                  {sermon.dateLabel&&<p className="flex items-center gap-2 text-xs text-muted-foreground">
                     <CalendarDays className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
                     {sermon.dateLabel}
-                  </p>
+                  </p>}
                   <h3 className="mt-2 font-display text-lg font-bold leading-snug text-foreground">
                     {sermon.title}
                   </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{sermon.summary}</p>
-                  <p className="mt-4 flex items-center gap-2.5 border-t border-border/70 pt-4">
+                  <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{sermon.summary}</p>
+                  {sermon.speaker&&<p className="mt-4 flex items-center gap-2.5 border-t border-border/70 pt-4">
                     <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gold-soft text-xs font-bold text-gold-ink">
                       {sermon.speaker.trim().charAt(0).toUpperCase()}
                     </span>
                     <span className="text-xs font-medium text-foreground/80">{sermon.speaker}</span>
-                  </p>
+                  </p>}
                 </div>
               </article>
             </FadeIn>
@@ -264,7 +218,7 @@ export function HomePage({ lang }: { lang: Lang }) {
           <div className="mt-10 grid gap-5 md:grid-cols-3">
             {upcoming.map((ev, i) => (
               <FadeIn key={ev.id} delay={i * 100}>
-                <article className="flex h-full gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm transition-shadow hover:shadow-md">
+                <Link href={pathFor(lang,'news')+'#'+dayKey(ev.date)} className="flex h-full gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm transition-shadow hover:shadow-md">
                   <div className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
                     <span className="font-display text-xl font-extrabold leading-none">{ev.date.getDate()}</span>
                     <span className="mt-0.5 text-[11px] font-medium uppercase tracking-wide opacity-90">
@@ -288,7 +242,7 @@ export function HomePage({ lang }: { lang: Lang }) {
                       {formatEventDate(ev.date, t.common.monthsGenitive)} · {ev.time}
                     </p>
                   </div>
-                </article>
+                </Link>
               </FadeIn>
             ))}
           </div>
@@ -321,7 +275,7 @@ export function HomePage({ lang }: { lang: Lang }) {
       {/* ---------- CTA ---------- */}
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 md:py-24 lg:px-8">
         <FadeIn>
-          <div className="overflow-hidden rounded-3xl bg-gradient-to-br from-primary to-[#4A7BA6] p-8 shadow-xl dark:from-[#274C69] dark:to-[#18314a] md:p-12">
+          <div className="overflow-hidden rounded-3xl bg-gradient-to-br from-[#2F5A7C] to-[#183B56] p-8 shadow-xl dark:from-[#274C69] dark:to-[#18314a] md:p-12">
             <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
               <div className="max-w-xl">
                 <h2 className="font-display text-2xl font-bold text-white md:text-3xl">

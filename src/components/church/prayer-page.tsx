@@ -1,3 +1,6 @@
+import { configured } from '@/lib/admin-session';
+import {connection} from 'next/server';
+import { MessageForm } from './message-form';
 import Image from 'next/image';
 import {
   Heart,
@@ -11,7 +14,8 @@ import { FadeIn } from './fade-in';
 import { WhatsappIcon } from './messenger-icons';
 import { PageHeader } from './section-heading';
 
-export function PrayerPage({ lang }: { lang: Lang }) {
+export async function PrayerPage({ lang }: { lang: Lang }) {
+  await connection();
   const t = getDictionary(lang);
 
   return (
@@ -31,15 +35,16 @@ export function PrayerPage({ lang }: { lang: Lang }) {
             </h2>
 
             <p className="mt-3 text-base leading-relaxed text-muted-foreground md:text-lg">
-              {t.prayer.messengerDesc}
+              {configured('pastor')?t.messageForm.private:t.prayer.messengerDesc}
             </p>
 
-            <div className="mt-8 flex flex-col gap-4 sm:flex-row">
+            {configured('pastor')&&<MessageForm kind="prayer" t={t.messageForm}/>}
+              <div className="mt-6 flex flex-wrap gap-3">
               <a
                 href={CHURCH.whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[52px] items-center justify-center gap-3 rounded-2xl bg-[#25D366] px-6 text-base font-bold text-white shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#20ba59] hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex min-h-[45px] items-center justify-center gap-3 rounded-2xl bg-[#137653] px-4 text-sm font-semibold text-white shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#20ba59] hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <WhatsappIcon className="h-5 w-5" aria-hidden="true" />
                 {t.prayer.writeWhatsapp}
@@ -49,7 +54,7 @@ export function PrayerPage({ lang }: { lang: Lang }) {
                 href={CHURCH.telegramUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[52px] items-center justify-center gap-3 rounded-2xl bg-[#229ED9] px-6 text-base font-bold text-white shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#1e8bc0] hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex min-h-[45px] items-center justify-center gap-3 rounded-2xl bg-[#166b99] px-4 text-sm font-semibold text-white shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#1e8bc0] hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Send className="h-5 w-5" aria-hidden="true" />
                 {t.prayer.writeTelegram}

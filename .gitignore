@@ -60,3 +60,7 @@ workspace-*
 db/*.db
 .zscripts/
 download/
+prisma/*.db
+*.db-journal
+*.db-wal
+*.db-shm

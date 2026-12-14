@@ -9,12 +9,13 @@ datasource db {
 
 // Prayer request submitted from the "Молитвенные нужды" page.
 model PrayerRequest {
-  id         String   @id @default(cuid())
-  name       String?
-  request    String
-  isPrivate  Boolean  @default(true)
-  prayedCount Int     @default(0)
-  createdAt  DateTime @default(now())
+  id          String   @id @default(cuid())
+  name        String?
+  request     String
+  isPrivate   Boolean  @default(true)
+  status      String   @default("PENDING")
+  prayedCount Int      @default(0)
+  createdAt   DateTime @default(now())
 }
 
 // Feedback message submitted from the "Контакты" page.
@@ -23,6 +24,32 @@ model ContactMessage {
   name      String
   email     String
   phone     String?
+  status    String   @default("NEW")
   message   String
   createdAt DateTime @default(now())
+}
+
+model Publication {
+  id        String   @id @default(cuid())
+  kind      String
+  titleRu   String
+  titleTj   String
+  bodyRu    String
+  bodyTj    String
+  day       String
+  time      String
+  category  String
+  cover     String
+  speaker   String
+  video     String
+  published Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+
+  @@index([published, kind, day])
+}
+
+model AdminSession {
+  digest  String   @id
+  expires DateTime
 }

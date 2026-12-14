@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
-import { db } from '@/lib/db';
+import { db, storageConfigured } from '@/lib/db';
 
 export async function GET() {
   try {
+    if(!storageConfigured)return NextResponse.json({ok:true,status:"public-only"});
     await db.$queryRaw`SELECT 1`;
     return NextResponse.json({ ok: true, status: 'healthy' });
   } catch {

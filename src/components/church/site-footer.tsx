@@ -136,6 +136,7 @@ export function SiteFooter({ lang }: { lang: Lang }) {
           <p>
             © {year} {t.footer.rights}
           </p>
+          <a className="hover:text-white" href={'/admin?lang='+lang}>{t.common.admin}</a>
           <p className="inline-flex items-center gap-1.5">
             {t.footer.madeWith}
             <Heart className="h-3.5 w-3.5 fill-gold text-gold" aria-hidden="true" />

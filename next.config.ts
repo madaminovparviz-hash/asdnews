@@ -12,6 +12,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  devIndicators: false,
   reactStrictMode: true,
   output: "standalone",
   outputFileTracingRoot: path.resolve(process.cwd()),

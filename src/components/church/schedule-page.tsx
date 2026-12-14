@@ -1,3 +1,4 @@
+import { publicContent } from '@/lib/publications';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -18,9 +19,10 @@ import { PageHeader, SectionHeading } from './section-heading';
 import { ScheduleCalendarButton } from './schedule-calendar-button';
 import { cn } from '@/lib/utils';
 
-export function SchedulePage({ lang }: { lang: Lang }) {
+export async function SchedulePage({ lang }: { lang: Lang }) {
   const t = getDictionary(lang);
-  const upcoming = getUpcomingEvents(4, t.schedule.weekly.items, lang);
+  const {today,time,events}=await publicContent(lang);
+  const upcoming = getUpcomingEvents(4, t.schedule.weekly.items, events,today,time);
 
   return (
     <>

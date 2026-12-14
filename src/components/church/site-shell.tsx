@@ -5,13 +5,7 @@ import { SiteFooter } from './site-footer';
 import { ScrollToTop } from './scroll-to-top';
 import { RouteFocusManager } from './route-focus';
 
-export function SiteShell({
-  lang,
-  children,
-}: {
-  lang: Lang;
-  children: ReactNode;
-}) {
+export function SiteShell({ lang, children }: { lang: Lang; children: ReactNode }) {
   const t = getDictionary(lang);
 
   return (
@@ -29,10 +23,14 @@ export function SiteShell({
         brandCity={t.meta.brandCity}
         nav={t.nav}
         navLong={t.navLong}
-        languageLabel={t.common.languageLabel}
-        menuLabel={t.common.menu}
-        closeLabel={t.common.close}
-        themeLabels={t.common.theme}
+        common={{
+          languageLabel: t.common.languageLabel,
+          menu: t.common.menu,
+          close: t.common.close,
+          theme: t.common.theme,
+          more: t.common.more,
+          prayerLink: t.common.prayerLink,
+        }}
       />
       <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
         {children}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect,useMemo, useState } from 'react';
 import {
   CalendarDays,
   ChevronLeft,
@@ -16,6 +16,7 @@ import {
   formatEventDate,
   getEventsForMonth,
   getUpcomingEvents,
+  type DatedEvent,
   type LocalizedEvent,
   type WeeklyScheduleItem,
 } from '@/lib/events';
@@ -25,6 +26,8 @@ import { cn } from '@/lib/utils';
 interface NewsInteractiveProps {
   lang: Lang;
   todayIso: string;
+  special: DatedEvent[];
+  time:string;
   weeklyItems: readonly WeeklyScheduleItem[];
   news: Translation['news'];
   common: Pick<
@@ -64,7 +67,7 @@ function EventShareButton({
 }) {
   const share = async () => {
     const text = `${event.title} — ${formatEventDate(event.date, monthsGenitive)} ${event.time}`;
-    const url = `${window.location.origin}${pathFor(lang, 'news')}`;
+    const url=window.location.origin+pathFor(lang,'news')+'#'+dayKey(event.date);
     try {
       if (typeof navigator.share === 'function') {
         await navigator.share({ title: event.title, text, url });
@@ -116,7 +119,7 @@ function EventRow({
         <h4 className={cn('font-semibold leading-snug text-foreground', compact ? 'text-sm' : 'text-[15px]')}>
           {event.title}
         </h4>
-        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+        <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-muted-foreground">
           {event.description}
         </p>
         <span
@@ -145,6 +148,7 @@ function EventRow({
 export function NewsInteractive({
   lang,
   todayIso,
+  special, time,
   weeklyItems,
   news,
   common,
@@ -156,14 +160,27 @@ export function NewsInteractive({
   }));
   const [selected, setSelected] = useState<string>(todayIso);
 
+  useEffect(()=>{
+    function selectLinkedDay(){
+      const key=window.location.hash.slice(1);
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(key))return;
+      const date=parseIsoDate(key);
+      if(dayKey(date)!==key)return;
+      setView({y:date.getFullYear(),m:date.getMonth()});
+      setSelected(key);
+    }
+    const raf=requestAnimationFrame(selectLinkedDay);
+    window.addEventListener('hashchange',selectLinkedDay);
+    return ()=>{cancelAnimationFrame(raf);window.removeEventListener('hashchange',selectLinkedDay)};
+  },[]);
   const monthEvents = useMemo(
-    () => getEventsForMonth(view.y, view.m, weeklyItems, lang, todayDate),
-    [view.y, view.m, weeklyItems, lang, todayDate],
+    () => getEventsForMonth(view.y, view.m, weeklyItems, special),
+    [view.y, view.m, weeklyItems, special],
   );
 
   const upcoming = useMemo(
-    () => getUpcomingEvents(12, weeklyItems, lang, todayDate),
-    [weeklyItems, lang, todayDate],
+    () => getUpcomingEvents(12, weeklyItems, special, todayDate,time),
+    [weeklyItems, special, todayDate,time],
   );
 
   const firstWeekday = (new Date(view.y, view.m, 1).getDay() + 6) % 7;
@@ -172,10 +189,9 @@ export function NewsInteractive({
     view.y === todayDate.getFullYear() && view.m === todayDate.getMonth();
 
   const move = (delta: number) => {
-    setView((v) => {
-      const d = new Date(v.y, v.m + delta, 1);
-      return { y: d.getFullYear(), m: d.getMonth() };
-    });
+    const d=new Date(view.y,view.m+delta,1);
+    setView({y:d.getFullYear(),m:d.getMonth()});
+    setSelected(dayKey(d));
   };
 
   const jumpToToday = () => {
@@ -190,15 +206,15 @@ export function NewsInteractive({
   const selectedLabel = `${common.days[(selectedDate.getDay() + 6) % 7]}, ${selectedDate.getDate()} ${common.monthsGenitive[selectedDate.getMonth()]}`;
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[1.15fr_0.85fr]">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
       {/* Interactive Calendar */}
-      <div className="rounded-3xl border border-border bg-card p-5 shadow-sm md:p-6">
+      <div className="rounded-3xl border border-border bg-card p-3 shadow-sm sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="flex items-center gap-2 font-display text-lg font-bold text-foreground">
             <CalendarDays className="h-5 w-5 text-gold" aria-hidden="true" />
             {news.calendarTitle}
           </h2>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {!isCurrentMonth && (
               <button
                 type="button"
@@ -216,7 +232,7 @@ export function NewsInteractive({
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
-            <span className="min-w-[9.5rem] text-center text-sm font-semibold text-foreground" aria-live="polite">
+            <span className="min-w-[7.5rem] text-center text-sm font-semibold text-foreground" aria-live="polite">
               {monthLabel}
             </span>
             <button
@@ -313,12 +329,12 @@ export function NewsInteractive({
       </div>
 
       {/* Upcoming List */}
-      <div className="rounded-3xl border border-border bg-card p-5 shadow-sm md:p-6">
+      <div className="rounded-3xl border border-border bg-card p-3 shadow-sm sm:p-6">
         <h2 className="font-display text-lg font-bold text-foreground">{news.upcomingTitle}</h2>
-        <ul className="scrollbar-thin mt-4 max-h-[26rem] space-y-3 overflow-y-auto pr-1">
+        <ul className="scrollbar-thin mt-4 max-h-[26rem] space-y-3 overflow-y-auto sm:pr-1">
           {upcoming.map((ev) => (
             <li key={ev.id}>
-              <div className="flex gap-3.5 rounded-2xl border border-transparent p-2 transition-colors hover:border-border hover:bg-muted/50">
+              <div className="flex gap-2 sm:gap-3.5 rounded-2xl border border-transparent py-2 sm:p-2 transition-colors hover:border-border hover:bg-muted/50">
                 <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-2xl bg-primary text-primary-foreground">
                   <span className="font-display text-lg font-extrabold leading-none">{ev.date.getDate()}</span>
                   <span className="mt-0.5 text-[10px] font-medium uppercase opacity-90">

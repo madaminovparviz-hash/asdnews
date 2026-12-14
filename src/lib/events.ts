@@ -1,4 +1,4 @@
-import type { Lang, Translation } from '@/lib/i18n/config';
+import type { Translation } from '@/lib/i18n/config';
 import { SITE_TIMEZONE } from '@/lib/site';
 
 export type EventCategory = 'worship' | 'community' | 'youth' | 'children' | 'mercy';
@@ -21,77 +21,7 @@ const RECURRING = [
   { weekday: 5, time: '15:00', category: 'youth' as const, scheduleIndex: 3 },
 ];
 
-interface SpecialEvent {
-  /** Days from "today" in Asia/Dushanbe — keeps the calendar alive. */
-  offsetDays: number;
-  time: string;
-  category: EventCategory;
-  title: { ru: string; tj: string };
-  description: { ru: string; tj: string };
-}
-
-const SPECIAL: SpecialEvent[] = [
-  {
-    offsetDays: 5,
-    time: '18:30',
-    category: 'community',
-    title: { ru: 'Семинар здоровья: «Рецепты долголетия»', tj: 'Семинари саломатӣ: «Рецептҳои дарозумрӣ»' },
-    description: {
-      ru: 'Практическое занятие о принципах здорового образа жизни: питание, сон, движение. Приглашаются все желающие.',
-      tj: 'Машғулияти амалӣ дар бораи усулҳои тарзи зиндагии солим: ғизо, хоб, ҳаракат. Ҳама даъват мешаванд.',
-    },
-  },
-  {
-    offsetDays: 12,
-    time: '10:00',
-    category: 'mercy',
-    title: { ru: 'День милосердия: визиты к пожилым', tj: 'Рӯзи раҳм: ташриф ба солхӯрдагон' },
-    description: {
-      ru: 'Волонтёры навещают старших членов общины и нуждающихся семей с продуктами и словами заботы.',
-      tj: 'Ихтиёриён ба аъзои солхӯрдаи ҷамоат ва оилаҳои муҳтоҷ бо маҳсулот ва калимаҳои ғамхорӣ меоянд.',
-    },
-  },
-  {
-    offsetDays: 19,
-    time: '11:00',
-    category: 'children',
-    title: { ru: 'Библейский семинар: «Книга пророка Даниила»', tj: 'Семинари Библиявӣ: «Китоби Дониёли пайғамбар»' },
-    description: {
-      ru: 'Углублённое совместное исследование библейских пророчеств, вопросов веры и надежды.',
-      tj: 'Омӯзиши амиқи пешгӯиҳои Библиявӣ, саволҳои имон ва умед.',
-    },
-  },
-  {
-    offsetDays: 26,
-    time: '18:00',
-    category: 'worship',
-    title: { ru: 'Вечер хвалы и благодарения', tj: 'Шоми ситоиш ва сипосгузорӣ' },
-    description: {
-      ru: 'Особое вечернее богослужение с музыкой, свидетельствами и молитвой благодарности.',
-      tj: 'Ибодати махсуси бегоҳ бо мусиқӣ, шаҳодатҳо ва дуои сипос.',
-    },
-  },
-  {
-    offsetDays: 40,
-    time: '10:30',
-    category: 'worship',
-    title: { ru: 'Причастие (вечеря Господня)', tj: 'Шарикӣ (шоми Худованд)' },
-    description: {
-      ru: 'Особая суббота с обрядом смирения и причастием — открыта для всех членов и гостей.',
-      tj: 'Шанбеи махсус бо маросими фурӯтанӣ ва Шарикӣ — барои ҳамаи аъзо ва меҳмонон кушода аст.',
-    },
-  },
-  {
-    offsetDays: 47,
-    time: '12:30',
-    category: 'community',
-    title: { ru: 'Дружеский пикник общины', tj: 'Пикники дӯстонаи ҷамоат' },
-    description: {
-      ru: 'После богослужения выезжаем на природу: обед, свежий воздух и тёплое братское общение.',
-      tj: 'Баъди ибодат ба табиат мебароем: хӯрок, ҳавои тоза ва ҳамсуҳбатии гарми бародарӣ.',
-    },
-  },
-];
+export type DatedEvent = Omit<LocalizedEvent, 'date'> & { day: string };
 
 export const CATEGORY_STYLES: Record<EventCategory, { dot: string; chip: string }> = {
   worship: {
@@ -141,8 +71,7 @@ export function getDushanbeToday(now: Date = new Date()): Date {
 function eventsForDate(
   date: Date,
   weeklyItems: readonly WeeklyScheduleItem[],
-  lang: Lang,
-  today: Date,
+  special: readonly DatedEvent[],
 ): LocalizedEvent[] {
   const events: LocalizedEvent[] = [];
 
@@ -161,17 +90,8 @@ function eventsForDate(
     });
   }
 
-  for (const s of SPECIAL) {
-    const d = addDays(today, s.offsetDays);
-    if (d.getTime() !== date.getTime()) continue;
-    events.push({
-      id: `${dayKey(date)}-sp-${s.offsetDays}`,
-      date: new Date(date),
-      time: s.time,
-      category: s.category,
-      title: s.title[lang],
-      description: s.description[lang],
-    });
+  for (const s of special) {
+    if (s.day === dayKey(date)) events.push({ ...s, date: new Date(date) });
   }
 
   events.sort((a, b) => a.time.localeCompare(b.time));
@@ -183,14 +103,13 @@ export function getEventsForMonth(
   year: number,
   month: number,
   weeklyItems: readonly WeeklyScheduleItem[],
-  lang: Lang,
-  today: Date = getDushanbeToday(),
+  special: readonly DatedEvent[],
 ): Map<string, LocalizedEvent[]> {
   const map = new Map<string, LocalizedEvent[]>();
   const last = new Date(year, month + 1, 0).getDate();
   for (let day = 1; day <= last; day++) {
     const date = new Date(year, month, day);
-    const list = eventsForDate(date, weeklyItems, lang, today);
+    const list = eventsForDate(date, weeklyItems, special);
     if (list.length) map.set(dayKey(date), list);
   }
   return map;
@@ -200,14 +119,16 @@ export function getEventsForMonth(
 export function getUpcomingEvents(
   count: number,
   weeklyItems: readonly WeeklyScheduleItem[],
-  lang: Lang,
-  from: Date = getDushanbeToday(),
+  special: readonly DatedEvent[],
+  from: Date,
+  time: string,
 ): LocalizedEvent[] {
   const out: LocalizedEvent[] = [];
   const cursor = new Date(from.getFullYear(), from.getMonth(), from.getDate());
   for (let i = 0; i < 90 && out.length < count; i++) {
-    const list = eventsForDate(cursor, weeklyItems, lang, from);
+    const list = eventsForDate(cursor, weeklyItems, special);
     for (const e of list) {
+      if (i === 0 && e.time < time) continue;
       if (out.length >= count) break;
       out.push(e);
     }
@@ -244,10 +165,11 @@ export function parseTimeRange(range: string): { start: string; duration: number
 
 /** Next date (today included) on which the given weekday falls. */
 export function nextOccurrence(weekday: number, time: string, from: Date = new Date()): Date {
-  const d = new Date(from);
+  const d = getDushanbeToday(from);
   d.setHours(Number(time.split(':')[0]), Number(time.split(':')[1] ?? 0), 0, 0);
   let delta = (weekday - ((d.getDay() + 6) % 7) + 7) % 7;
-  if (delta === 0 && d.getTime() <= from.getTime()) delta = 7;
+  if (delta === 0 && time <= new Date(from.getTime() + 5 * 3600000).toISOString().slice(11, 16))
+    delta = 7;
   d.setDate(d.getDate() + delta);
   return d;
 }

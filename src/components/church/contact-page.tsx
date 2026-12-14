@@ -1,3 +1,6 @@
+import { configured } from '@/lib/admin-session';
+import {connection} from 'next/server';
+import { MessageForm } from './message-form';
 import {
   Clock,
   Mail,
@@ -17,7 +20,8 @@ import { PageHeader } from './section-heading';
 
 const SOCIAL_ICONS = { Telegram: Send, WhatsApp: WhatsappIcon, Instagram, YouTube: Youtube } as const;
 
-export function ContactPage({ lang }: { lang: Lang }) {
+export async function ContactPage({ lang }: { lang: Lang }) {
+  await connection();
   const t = getDictionary(lang);
   const c = t.common;
 
@@ -34,7 +38,7 @@ export function ContactPage({ lang }: { lang: Lang }) {
 
       {/* Info cards */}
       <section className="mx-auto max-w-7xl px-4 pt-14 sm:px-6 md:pt-20 lg:px-8">
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {infoCards.map((card) => {
             const Icon = card.icon;
             const body = card.href ? (
@@ -50,7 +54,7 @@ export function ContactPage({ lang }: { lang: Lang }) {
             return (
               <div
                 key={card.title}
-                className="flex h-full items-start gap-4 rounded-3xl border border-border bg-card p-6 shadow-sm"
+                className="flex h-full items-start gap-3 rounded-3xl border border-border bg-card p-4 sm:p-6 shadow-sm"
               >
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                   <Icon className="h-5 w-5" aria-hidden="true" />
@@ -76,7 +80,7 @@ export function ContactPage({ lang }: { lang: Lang }) {
 
       {/* Messengers + map/socials */}
       <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 md:py-20 lg:px-8">
-        <div className="grid gap-8 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
           <FadeIn>
             <div className="flex h-full flex-col justify-center rounded-3xl border border-border bg-card p-6 shadow-sm md:p-10">
               <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gold-soft text-gold-ink">
@@ -91,12 +95,13 @@ export function ContactPage({ lang }: { lang: Lang }) {
                 {t.contact.form.desc}
               </p>
 
-              <div className="mt-8 flex flex-col gap-4 sm:flex-row">
+              {configured('pastor')&&<MessageForm kind="contact" t={t.messageForm}/>}
+              <div className="mt-6 flex flex-wrap gap-3">
                 <a
                   href={CHURCH.whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[52px] items-center justify-center gap-3 rounded-2xl bg-[#25D366] px-6 text-base font-bold text-white shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#20ba59] hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="inline-flex min-h-[45px] items-center justify-center gap-3 rounded-2xl bg-[#137653] px-4 text-sm font-semibold text-white shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#20ba59] hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <WhatsappIcon className="h-5 w-5" aria-hidden="true" />
                   WhatsApp
@@ -106,7 +111,7 @@ export function ContactPage({ lang }: { lang: Lang }) {
                   href={CHURCH.telegramUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[52px] items-center justify-center gap-3 rounded-2xl bg-[#229ED9] px-6 text-base font-bold text-white shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#1e8bc0] hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="inline-flex min-h-[45px] items-center justify-center gap-3 rounded-2xl bg-[#166b99] px-4 text-sm font-semibold text-white shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#1e8bc0] hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <Send className="h-5 w-5" aria-hidden="true" />
                   Telegram
