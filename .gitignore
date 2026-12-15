@@ -57,10 +57,11 @@ server.log
 # Raw archives and temporary scripts
 workspace-*
 *.tar
-db/*.db
+*.db
+*.sqlite
+*.sqlite3
 .zscripts/
 download/
-prisma/*.db
 *.db-journal
 *.db-wal
 *.db-shm

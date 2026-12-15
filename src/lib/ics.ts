@@ -4,7 +4,7 @@ import type { Lang } from './i18n/config';
 const p2 = (n: number) => String(n).padStart(2, '0');
 
 function toIcsStamp(d: Date): string {
-  return `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}T${p2(d.getHours())}${p2(d.getMinutes())}00`;
+  return `${d.getUTCFullYear()}${p2(d.getUTCMonth() + 1)}${p2(d.getUTCDate())}T${p2(d.getUTCHours())}${p2(d.getUTCMinutes())}00`;
 }
 
 function toUtcStamp(d: Date): string {
@@ -25,13 +25,13 @@ function escapeIcsText(text: string): string {
  */
 export function buildEventIcs(
   event: LocalizedEvent,
-  durationMinutes: number,
+  durationMinutes: number | undefined,
   location: string,
   url: string,
   lang: Lang = 'ru',
 ): string {
   const [hh, mm] = event.time.split(':').map(Number);
-  const start = new Date(
+  const start = new Date(Date.UTC(
     event.date.getFullYear(),
     event.date.getMonth(),
     event.date.getDate(),
@@ -39,8 +39,8 @@ export function buildEventIcs(
     mm || 0,
     0,
     0,
-  );
-  const end = new Date(start.getTime() + durationMinutes * 60_000);
+  ));
+  const end = durationMinutes === undefined ? null : new Date(start.getTime() + durationMinutes * 60_000);
 
   const lines = [
     'BEGIN:VCALENDAR',
@@ -60,7 +60,7 @@ export function buildEventIcs(
     `UID:${event.id}@asdtj.org`,
     `DTSTAMP:${toUtcStamp(new Date())}`,
     `DTSTART;TZID=Asia/Dushanbe:${toIcsStamp(start)}`,
-    `DTEND;TZID=Asia/Dushanbe:${toIcsStamp(end)}`,
+    ...(end ? [`DTEND;TZID=Asia/Dushanbe:${toIcsStamp(end)}`] : []),
     `SUMMARY:${escapeIcsText(event.title)}`,
     `DESCRIPTION:${escapeIcsText(event.description)}`,
     `LOCATION:${escapeIcsText(location)}`,

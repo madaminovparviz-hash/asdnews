@@ -15,7 +15,6 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       brand={t.meta.brand}
       theme={t.common.theme}
       categories={t.news.categories}
-      weekly={t.schedule.weekly.items}
     />
   );
 }

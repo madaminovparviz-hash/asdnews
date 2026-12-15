@@ -2,7 +2,8 @@
 
 import { CalendarPlus } from 'lucide-react';
 import type { Lang } from '@/lib/i18n/config';
-import { getEventDuration, type LocalizedEvent } from '@/lib/events';
+import type { LocalizedEvent } from '@/lib/events';
+import { eventLink } from '@/lib/content-links';
 import { buildEventIcs, downloadIcs } from '@/lib/ics';
 import { CHURCH } from '@/lib/site';
 import { cn } from '@/lib/utils';
@@ -19,9 +20,9 @@ export function AddToCalendarButton({ event, lang, label, className }: Props) {
   const onClick = () => {
     const ics = buildEventIcs(
       event,
-      getEventDuration(event),
+      event.duration,
       CHURCH.addressFull,
-      window.location.origin,
+      window.location.origin + eventLink(lang, event),
       lang,
     );
     const pad = (n: number) => String(n).padStart(2, '0');

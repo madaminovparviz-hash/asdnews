@@ -1,25 +1,22 @@
 import type { Translation } from '@/lib/i18n/config';
 import { SITE_TIMEZONE } from '@/lib/site';
+import { resolveWeeklyOn } from './schedule-resolution';
+import type { WeeklySchedule } from './weekly-schedule';
 
 export type EventCategory = 'worship' | 'community' | 'youth' | 'children' | 'mercy';
 export type WeeklyScheduleItem = Translation['schedule']['weekly']['items'][number];
 
 export interface LocalizedEvent {
   id: string;
+  publicationId?: string;
+  slotId?: string;
+  duration?: number;
   date: Date;
   time: string;
   category: EventCategory;
   title: string;
   description: string;
 }
-
-/** Weekly recurring gatherings (weekday: 0=Mon … 6=Sun, matching common.days arrays). */
-const RECURRING = [
-  { weekday: 5, time: '09:00', category: 'worship' as const, scheduleIndex: 0 },
-  { weekday: 5, time: '10:30', category: 'worship' as const, scheduleIndex: 1 },
-  { weekday: 2, time: '18:00', category: 'worship' as const, scheduleIndex: 2 },
-  { weekday: 5, time: '15:00', category: 'youth' as const, scheduleIndex: 3 },
-];
 
 export type DatedEvent = Omit<LocalizedEvent, 'date'> & { day: string };
 
@@ -70,25 +67,18 @@ export function getDushanbeToday(now: Date = new Date()): Date {
 
 function eventsForDate(
   date: Date,
-  weeklyItems: readonly WeeklyScheduleItem[],
+  weekly: WeeklySchedule,
   special: readonly DatedEvent[],
 ): LocalizedEvent[] {
-  const events: LocalizedEvent[] = [];
-
-  for (const r of RECURRING) {
-    const weekday = (date.getDay() + 6) % 7;
-    if (weekday !== r.weekday) continue;
-    const item = weeklyItems[r.scheduleIndex];
-    if (!item) continue;
-    events.push({
-      id: `${dayKey(date)}-rec-${r.scheduleIndex}`,
+  const iso = dayKey(date);
+  const events: LocalizedEvent[] = resolveWeeklyOn(iso, (date.getDay() + 6) % 7, weekly).map(
+    ({ id, title, description, time, category, duration, occurrenceDay }) => ({
+      id: occurrenceDay + '-rec-' + id,
+      slotId: id,
       date: new Date(date),
-      time: r.time,
-      category: r.category,
-      title: item.title,
-      description: item.desc,
-    });
-  }
+      title, description, time, category, duration,
+    }),
+  );
 
   for (const s of special) {
     if (s.day === dayKey(date)) events.push({ ...s, date: new Date(date) });
@@ -102,14 +92,14 @@ function eventsForDate(
 export function getEventsForMonth(
   year: number,
   month: number,
-  weeklyItems: readonly WeeklyScheduleItem[],
+  weekly: WeeklySchedule,
   special: readonly DatedEvent[],
 ): Map<string, LocalizedEvent[]> {
   const map = new Map<string, LocalizedEvent[]>();
   const last = new Date(year, month + 1, 0).getDate();
   for (let day = 1; day <= last; day++) {
     const date = new Date(year, month, day);
-    const list = eventsForDate(date, weeklyItems, special);
+    const list = eventsForDate(date, weekly, special);
     if (list.length) map.set(dayKey(date), list);
   }
   return map;
@@ -118,7 +108,7 @@ export function getEventsForMonth(
 /** Next `count` events starting from today in Dushanbe. */
 export function getUpcomingEvents(
   count: number,
-  weeklyItems: readonly WeeklyScheduleItem[],
+  weekly: WeeklySchedule,
   special: readonly DatedEvent[],
   from: Date,
   time: string,
@@ -126,7 +116,7 @@ export function getUpcomingEvents(
   const out: LocalizedEvent[] = [];
   const cursor = new Date(from.getFullYear(), from.getMonth(), from.getDate());
   for (let i = 0; i < 90 && out.length < count; i++) {
-    const list = eventsForDate(cursor, weeklyItems, special);
+    const list = eventsForDate(cursor, weekly, special);
     for (const e of list) {
       if (i === 0 && e.time < time) continue;
       if (out.length >= count) break;
@@ -141,35 +131,30 @@ export function formatEventDate(date: Date, monthsGenitive: readonly string[]): 
   return `${date.getDate()} ${monthsGenitive[date.getMonth()]}`;
 }
 
-/** Approximate duration (minutes) per event type — used for .ics exports. */
-export function getEventDuration(event: LocalizedEvent): number {
-  const recMatch = /-rec-(\d)$/.exec(event.id);
-  if (recMatch) return [75, 90, 60, 180][Number(recMatch[1])] ?? 90;
-  return 90;
+export function getNextWeeklySlot(
+  id: string,
+  weekly: WeeklySchedule,
+  from: Date,
+  time: string,
+) {
+  return getUpcomingEvents(1, {
+    ...weekly,
+    items: weekly.items.filter((slot) => slot.id === id),
+  }, [], from, time)[0];
 }
 
-/** Weekday (0=Mon … 6=Sun) of each schedule item, matching RECURRING order. */
-export const SCHEDULE_WEEKDAYS = [5, 5, 2, 5];
-
-/** Start time ("09:00") and duration (minutes) parsed from a "09:00 – 10:15" range. */
-export function parseTimeRange(range: string): { start: string; duration: number } {
-  const parts = range.split('–').map((s) => s.trim());
-  const start = parts[0] ?? range;
-  const toMin = (tm: string) => {
-    const [h, m] = tm.split(':').map(Number);
-    return h * 60 + m;
-  };
-  const duration = parts[1] ? Math.max(30, toMin(parts[1]) - toMin(start)) : 90;
-  return { start, duration };
+/** Show the first upcoming principal services, including a rescheduled Saturday slot. */
+export function getPrincipalServices(weekly: WeeklySchedule, from: Date, time: string) {
+  const worship = weekly.items.filter((slot) => slot.category === 'worship');
+  const saturday = worship.filter((slot) => slot.weekday === 5);
+  const principal = saturday.length ? saturday : worship;
+  if (!principal.length) return [];
+  const slots = getUpcomingEvents(50, { ...weekly, items: principal }, [], from, time);
+  return slots.length ? slots.filter((slot) => dayKey(slot.date) === dayKey(slots[0].date)) : [];
 }
 
-/** Next date (today included) on which the given weekday falls. */
-export function nextOccurrence(weekday: number, time: string, from: Date = new Date()): Date {
-  const d = getDushanbeToday(from);
-  d.setHours(Number(time.split(':')[0]), Number(time.split(':')[1] ?? 0), 0, 0);
-  let delta = (weekday - ((d.getDay() + 6) % 7) + 7) % 7;
-  if (delta === 0 && time <= new Date(from.getTime() + 5 * 3600000).toISOString().slice(11, 16))
-    delta = 7;
-  d.setDate(d.getDate() + delta);
-  return d;
+export function timeRange(start: string, duration: number): string {
+  const [hours, minutes] = start.split(':').map(Number);
+  const end = (hours * 60 + minutes + duration) % (24 * 60);
+  return `${start} – ${String(Math.floor(end / 60)).padStart(2, '0')}:${String(end % 60).padStart(2, '0')}`;
 }

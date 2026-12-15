@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { getDictionary, pathFor, type Lang, type PageId } from '@/lib/i18n/config';
 import { CHURCH, MAP_DIRECTIONS_URL, SITE_URL } from '@/lib/site';
-import { getEventDuration, type LocalizedEvent } from '@/lib/events';
 
 const OG_IMAGES: Partial<Record<PageId, { url: string; width: number; height: number }>> = {
   about: { url: '/images/about.jpg', width: 1344, height: 768 },
@@ -96,26 +95,6 @@ export function buildChurchJsonLd(lang: Lang) {
       latitude: CHURCH.geo.lat,
       longitude: CHURCH.geo.lng,
     },
-    openingHoursSpecification: [
-      {
-        '@type': 'OpeningHoursSpecification',
-        dayOfWeek: 'https://schema.org/Saturday',
-        opens: '09:00',
-        closes: '13:00',
-      },
-      {
-        '@type': 'OpeningHoursSpecification',
-        dayOfWeek: 'https://schema.org/Saturday',
-        opens: '15:00',
-        closes: '18:00',
-      },
-      {
-        '@type': 'OpeningHoursSpecification',
-        dayOfWeek: 'https://schema.org/Wednesday',
-        opens: '18:00',
-        closes: '19:00',
-      },
-    ],
     sameAs: [CHURCH.telegramUrl, CHURCH.whatsappUrl, CHURCH.youtubeUrl],
   };
 }
@@ -166,55 +145,5 @@ export function buildFaqJsonLd(items: readonly { q: string; a: string }[]) {
         text: item.a,
       },
     })),
-  };
-}
-
-function toIsoOffsetDate(date: Date, time: string): string {
-  const p2 = (n: number) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${p2(date.getMonth() + 1)}-${p2(date.getDate())}T${time}:00+05:00`;
-}
-
-export function buildEventsJsonLd(lang: Lang, events: readonly LocalizedEvent[]) {
-  const t = getDictionary(lang);
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'ItemList',
-    itemListElement: events.map((ev, index) => {
-      const duration = getEventDuration(ev);
-      const [hh, mm] = ev.time.split(':').map(Number);
-      const start = new Date(ev.date.getFullYear(), ev.date.getMonth(), ev.date.getDate(), hh || 0, mm || 0);
-      const end = new Date(start.getTime() + duration * 60_000);
-      const p2 = (n: number) => String(n).padStart(2, '0');
-      const endTime = `${p2(end.getHours())}:${p2(end.getMinutes())}`;
-
-      return {
-        '@type': 'ListItem',
-        position: index + 1,
-        item: {
-          '@type': 'Event',
-          name: ev.title,
-          description: ev.description,
-          startDate: toIsoOffsetDate(start, ev.time),
-          endDate: toIsoOffsetDate(end, endTime),
-          eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
-          eventStatus: 'https://schema.org/EventScheduled',
-          location: {
-            '@type': 'Place',
-            name: t.meta.brandFull,
-            address: {
-              '@type': 'PostalAddress',
-              streetAddress: t.contact.info.address,
-              addressLocality: 'Душанбе',
-              addressCountry: 'TJ',
-            },
-          },
-          organizer: {
-            '@type': 'Organization',
-            name: t.meta.brandFull,
-            url: `${SITE_URL}/${lang}`,
-          },
-        },
-      };
-    }),
   };
 }

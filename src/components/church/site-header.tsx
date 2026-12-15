@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
@@ -8,16 +8,17 @@ import { Check, ChevronDown, Globe2, Heart, Menu, X } from 'lucide-react';
 import {
   isValidPage,
   LANGS,
-  PAGES,
   pathFor,
   type Lang,
   type PageId,
   type Translation,
 } from '@/lib/i18n/config';
+import { contentKind, detailPath, PUBLICATION_ID } from '@/lib/content-links';
 import { ThemeToggle } from './theme-toggle';
 
-const primary: PageId[] = ['home', 'about', 'schedule', 'news', 'contact'];
-const extra: PageId[] = ['onevoice', 'faq', 'dreams'];
+const primary: PageId[] = ['schedule', 'faq', 'news', 'contact'];
+const extra: PageId[] = ['about', 'onevoice', 'dreams'];
+const mobile: PageId[] = ['home', 'schedule', 'faq', 'news', 'prayer', 'contact', ...extra];
 
 export function SiteHeader({
   lang,
@@ -38,10 +39,13 @@ export function SiteHeader({
   >;
 }) {
   const router = useRouter();
-  const { page: slug } = useParams<{ page?: string }>();
+  const { page: slug, id } = useParams<{ page?: string; id?: string }>();
   const page = slug && isValidPage(slug) ? slug : 'home';
+  const kind = slug && contentKind(slug);
+  const targetFor = (l: Lang) => kind && id && PUBLICATION_ID.test(id) ? detailPath(l, kind, id) : pathFor(l, page);
   const [panel, setPanel] = useState<'more' | 'languages' | 'menu' | null>(null);
   const header = useRef<HTMLElement>(null);
+  const disclosureId = useId();
   useEffect(() => {
     if (!panel) return;
     const close = (event: Event) => {
@@ -88,6 +92,8 @@ export function SiteHeader({
           {primary.map((id) => item(id))}
           <div className="relative">
             <button
+              type="button"
+              aria-controls={panel === 'more' ? disclosureId + '-more' : undefined}
               aria-expanded={panel === 'more'}
               className={extra.includes(page) ? 'current' : ''}
               onClick={() => setPanel(panel === 'more' ? null : 'more')}
@@ -95,13 +101,15 @@ export function SiteHeader({
               {common.more}
               <ChevronDown size={14} />
             </button>
-            {panel === 'more' && <div className="mast-pop">{extra.map((id) => item(id, true))}</div>}
+            {panel === 'more' && <div id={disclosureId + '-more'} className="mast-pop">{extra.map((id) => item(id, true))}</div>}
           </div>
         </nav>
         <div className="mast-tools">
           <div className="relative">
             <button
+              type="button"
               aria-label={common.languageLabel}
+              aria-controls={panel === 'languages' ? disclosureId + '-languages' : undefined}
               aria-expanded={panel === 'languages'}
               className="language"
               onClick={() => setPanel(panel === 'languages' ? null : 'languages')}
@@ -111,16 +119,19 @@ export function SiteHeader({
               <ChevronDown size={13} />
             </button>
             {panel === 'languages' && (
-              <div className="mast-pop">
+              <div id={disclosureId + '-languages'} className="mast-pop">
                 {LANGS.map((l) => (
                   <Link
                     key={l}
-                    href={pathFor(l, page)}
+                    href={targetFor(l)}
                     scroll={false}
                     hrefLang={l === 'ru' ? 'ru' : 'tg'}
+                    lang={l === 'ru' ? 'ru' : 'tg'}
+                    aria-current={lang === l ? 'true' : undefined}
                     onClick={(e) => {
+                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
                       e.preventDefault();
-                      router.push(pathFor(l, page) + window.location.search + window.location.hash, {
+                      router.push(targetFor(l) + window.location.search + window.location.hash, {
                         scroll: false,
                       });
                       document.cookie =
@@ -129,7 +140,7 @@ export function SiteHeader({
                     }}
                   >
                     {l === 'ru' ? 'Русский' : 'Тоҷикӣ'}
-                    {lang === l && <Check size={15} />}
+                    {lang === l && <Check size={15} aria-hidden="true" />}
                   </Link>
                 ))}
               </div>
@@ -141,7 +152,9 @@ export function SiteHeader({
             {common.prayerLink}
           </Link>
           <button
+            type="button"
             className="menu-trigger"
+            aria-controls={panel === 'menu' ? disclosureId + '-menu' : undefined}
             aria-label={panel === 'menu' ? common.close : common.menu}
             aria-expanded={panel === 'menu'}
             onClick={() => setPanel(panel === 'menu' ? null : 'menu')}
@@ -151,8 +164,8 @@ export function SiteHeader({
         </div>
       </div>
       {panel === 'menu' && (
-        <nav className="mobile-links" aria-label={brand}>
-          {PAGES.map((id) => item(id, true))}
+        <nav id={disclosureId + '-menu'} className="mobile-links" aria-label={brand}>
+          {mobile.map((id) => item(id, true))}
         </nav>
       )}
     </header>

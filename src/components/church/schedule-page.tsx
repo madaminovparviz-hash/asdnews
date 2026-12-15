@@ -1,4 +1,6 @@
 import { publicContent } from '@/lib/publications';
+import { readWeeklySchedule } from '@/lib/weekly-schedule';
+import { formatEventDate, getNextWeeklySlot, timeRange } from '@/lib/events';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -9,35 +11,39 @@ import {
   Phone,
 } from 'lucide-react';
 import { getDictionary, pathFor, type Lang } from '@/lib/i18n/config';
-import { getUpcomingEvents } from '@/lib/events';
-import { buildEventsJsonLd } from '@/lib/seo';
 import { CHURCH } from '@/lib/site';
 import { MapEmbed } from './map-embed';
 import { FadeIn } from './fade-in';
-import { JsonLd } from './json-ld';
 import { PageHeader, SectionHeading } from './section-heading';
-import { ScheduleCalendarButton } from './schedule-calendar-button';
+import { AddToCalendarButton } from './add-to-calendar-button';
 import { cn } from '@/lib/utils';
 
 export async function SchedulePage({ lang }: { lang: Lang }) {
   const t = getDictionary(lang);
-  const {today,time,events}=await publicContent(lang);
-  const upcoming = getUpcomingEvents(4, t.schedule.weekly.items, events,today,time);
+  const [{ today, time }, weekly] = await Promise.all([
+    publicContent(lang, []),
+    readWeeklySchedule(lang, t.schedule.weekly.items),
+  ]);
+  const nextLabel = lang === 'ru' ? 'Ближайшая встреча' : 'Вохӯрии навбатӣ';
+  const unavailable = lang === 'ru'
+    ? 'Расписание уточняется. Свяжитесь с нами, если планируете визит.'
+    : 'Ҷадвал дақиқ карда мешавад. Агар нияти омадан доред, бо мо тамос гиред.';
 
   return (
     <>
-      <JsonLd data={buildEventsJsonLd(lang, upcoming)} />
       <PageHeader title={t.schedule.title} subtitle={t.schedule.subtitle} />
 
       {/* ---------- Weekly schedule ---------- */}
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 md:py-24 lg:px-8">
         <SectionHeading title={t.schedule.weekly.title} />
         <div className="mt-12 grid gap-5 lg:grid-cols-2">
-          {t.schedule.weekly.items.map((item, i) => {
-            const isSabbath = item.day === t.schedule.weekly.items[0].day;
+          {weekly.items.length === 0 && <p className="text-sm text-muted-foreground">{unavailable}</p>}
+          {weekly.items.map((item) => {
+            const isSabbath = item.weekday === 5;
+            const next = getNextWeeklySlot(item.id, weekly, today, time);
             return (
               <article
-                key={item.title}
+                key={item.id}
                 className={cn(
                   'flex h-full gap-5 rounded-3xl border bg-card p-6 shadow-sm transition-shadow hover:shadow-md',
                   isSabbath ? 'border-gold/50' : 'border-border',
@@ -55,21 +61,15 @@ export async function SchedulePage({ lang }: { lang: Lang }) {
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-display text-lg font-bold text-foreground">{item.title}</h3>
                     <span className="rounded-full bg-muted px-3 py-1 text-xs font-bold text-primary">
-                      {item.time}
+                      {timeRange(item.time, item.duration)}
                     </span>
-                    <ScheduleCalendarButton
-                      index={i}
-                      title={item.title}
-                      time={item.time}
-                      desc={item.desc}
-                      label={t.common.addToCalendar}
-                      lang={lang}
-                    />
+                    {next && <AddToCalendarButton className="ml-auto" event={next} label={t.common.addToCalendar} lang={lang} />}
                   </div>
                   <p className="mt-1 text-xs font-bold uppercase tracking-[0.14em] text-gold-ink">
-                    {item.day}
+                    {t.common.days[item.weekday]}
                   </p>
-                  <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">{item.desc}</p>
+                  <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">{item.description}</p>
+                  {next && <p className="mt-2 text-sm font-medium text-muted-foreground">{nextLabel}: {formatEventDate(next.date, t.common.monthsGenitive)} · {next.time}</p>}
                 </div>
               </article>
             );

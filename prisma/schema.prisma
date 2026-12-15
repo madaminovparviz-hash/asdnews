@@ -16,6 +16,8 @@ model PrayerRequest {
   status      String   @default("PENDING")
   prayedCount Int      @default(0)
   createdAt   DateTime @default(now())
+
+  @@index([status, createdAt])
 }
 
 // Feedback message submitted from the "Контакты" page.
@@ -27,6 +29,8 @@ model ContactMessage {
   status    String   @default("NEW")
   message   String
   createdAt DateTime @default(now())
+
+  @@index([status, createdAt])
 }
 
 model Publication {
@@ -46,10 +50,66 @@ model Publication {
   updatedAt DateTime @updatedAt
   createdAt DateTime @default(now())
 
+  draft     PublicationDraft?
+  revisions PublicationRevision[]
+
   @@index([published, kind, day])
 }
 
 model AdminSession {
   digest  String   @id
   expires DateTime
+}
+
+model ScheduleSettings {
+  id String @id
+}
+
+model WeeklySlot {
+  id            String              @id @default(cuid())
+  weekday       Int
+  time          String
+  duration      Int
+  category      String
+  titleRu       String
+  titleTj       String
+  descriptionRu String
+  descriptionTj String
+  enabled        Boolean             @default(true)
+  updatedAt      DateTime            @updatedAt
+  exceptions     ScheduleException[]
+
+  @@index([enabled, weekday, time])
+}
+
+model ScheduleException {
+  slotId          String
+  day             String
+  action          String
+  replacementDay  String?
+  replacementTime String?
+  slot            WeeklySlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
+
+  @@id([slotId, day])
+  @@index([day])
+  @@index([replacementDay])
+}
+
+model PublicationDraft {
+  publicationId String      @id
+  version       String
+  payload       String
+  updatedAt     DateTime    @updatedAt
+  publication   Publication @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+}
+
+model PublicationRevision {
+  id            String      @id @default(cuid())
+  publicationId String
+  payload       String
+  role          String
+  createdAt     DateTime    @default(now())
+  publication   Publication @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+
+  @@index([publicationId, createdAt])
 }

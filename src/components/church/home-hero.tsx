@@ -1,71 +1,83 @@
-'use client';
-
-import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, ArrowLeft, CalendarDays, MapPin, Heart, BookOpen } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, Heart, MapPin } from 'lucide-react';
 import { pathFor, type Lang, type Translation } from '@/lib/i18n/config';
 
-const pictures = ['dawn.webp', 'hero.jpg', 'prayer.jpg'];
-const icons = [CalendarDays, BookOpen, Heart];
-const links = ['schedule', 'faq', 'prayer'] as const;
+export type VisitMeeting = {
+  dayLabel: string;
+  slots: readonly { title: string; time: string }[];
+  address: string;
+  directionsUrl: string;
+  isThisSaturday: boolean;
+};
 
-export function HomeHero({ lang, hero }: { lang: Lang; hero: Translation['home']['hero'] }) {
-  const [active, setActive] = useState(0);
-  const slides = [hero, ...hero.slides];
-  const slide = slides[active];
-  const Icon = icons[active];
-  const move = (delta: number) => setActive((i) => (i + delta + slides.length) % slides.length);
+export function HomeHero({
+  lang,
+  hero,
+  common,
+  address,
+  meeting,
+}: {
+  lang: Lang;
+  hero: Translation['home']['hero'];
+  common: Pick<Translation['common'], 'directions' | 'prayerLink'>;
+  address: string;
+  meeting?: VisitMeeting;
+}) {
   return (
-    <section className="panorama" aria-label={hero.badge}>
+    <section className="panorama" aria-labelledby="home-title">
       <Image
-        key={active}
-        className={'scene scene-' + active}
-        alt={slide.imageAlt}
-        src={'/images/' + pictures[active]}
+        className="scene"
+        alt=""
+        src="/images/dawn.webp"
         fill
-        sizes="(max-width:760px) 1100px, (max-width:1300px) 1500px, 100vw"
-        priority={active === 0}
+        sizes="100vw"
+        preload
       />
       <div className="wrap panorama-in">
-        <div key={active} className="hero-story" aria-live="polite">
-          <div className="kicker">
-            <MapPin size={16} />
-            {hero.badge}
-          </div>
-          <h1>
-            {slide.title} <span>{slide.accent}</span>
+        <div className="hero-story">
+          <span className="kicker">{hero.badge}</span>
+          <h1 id="home-title">
+            {meeting?.isThisSaturday ? hero.title : hero.alternateTitle}
+            {meeting?.isThisSaturday && <span>{hero.accent}</span>}
           </h1>
-          <p>{slide.subtitle}</p>
-          <div className="hero-actions">
-            <Link className="action honey" href={pathFor(lang, links[active])}>
-              <Icon size={19} />
-              {slide.ctaPrimary}
-            </Link>
-            <Link className="action glass" href={pathFor(lang, 'about')}>
-              {hero.ctaSecondary}
-              <ArrowRight size={17} />
-            </Link>
-          </div>
+          <p>{hero.subtitle}</p>
+          <Link className="hero-prayer" href={pathFor(lang, 'prayer')}>
+            <Heart size={18} aria-hidden="true" />
+            {common.prayerLink}
+          </Link>
         </div>
-        <div className="slide-controls">
-          <div className="slide-dots">
-            {slides.map((s, i) => (
-              <button
-                key={s.title}
-                aria-label={s.title + ' ' + s.accent}
-                aria-pressed={active === i}
-                onClick={() => setActive(i)}
-              />
-            ))}
+
+        <div className="hero-visit">
+          <div className="hero-visit-plan">
+            <h2><CalendarDays aria-hidden="true" />{meeting?.dayLabel ?? hero.schedule}</h2>
+            {meeting && (
+              <ul className="hero-times">
+                {meeting.slots.map((slot) => (
+                  <li key={slot.time + slot.title}>
+                    <time>{slot.time}</time>
+                    <span>{slot.title}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {meeting ? <p className="hero-open">{hero.welcome}</p> : (
+              <Link className="hero-text-link" href={pathFor(lang, 'schedule')}>{hero.checkSchedule}</Link>
+            )}
           </div>
-          <div className="slide-arrows">
-            <button aria-label={hero.previous} onClick={() => move(-1)}>
-              <ArrowLeft size={19} />
-            </button>
-            <button aria-label={hero.next} onClick={() => move(1)}>
-              <ArrowRight size={19} />
-            </button>
+
+          <div className="hero-visit-location">
+            <p className="hero-address"><MapPin size={18} aria-hidden="true" />{meeting?.address ?? address}</p>
+            <div className="hero-actions">
+              {meeting?.directionsUrl ? (
+                <a className="action honey" href={meeting.directionsUrl} target="_blank" rel="noopener noreferrer">
+                  {common.directions} <ArrowUpRight size={17} aria-hidden="true" />
+                </a>
+              ) : (
+                <Link className="action honey" href={pathFor(lang, 'contact')}>{hero.location}</Link>
+              )}
+              <Link className="action visit-faq" href={pathFor(lang, 'faq')}>{hero.firstVisit}</Link>
+            </div>
           </div>
         </div>
       </div>

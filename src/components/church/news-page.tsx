@@ -1,23 +1,25 @@
+import { readWeeklySchedule } from '@/lib/weekly-schedule';
 import { publicContent } from '@/lib/publications';
+import Link from 'next/link';
+import { detailPath } from '@/lib/content-links';
 import { Megaphone } from 'lucide-react';
 import { getDictionary, type Lang } from '@/lib/i18n/config';
-import { CATEGORY_STYLES, dayKey, getUpcomingEvents } from '@/lib/events';
-import { buildEventsJsonLd } from '@/lib/seo';
+import { CATEGORY_STYLES, dayKey } from '@/lib/events';
 import { FadeIn } from './fade-in';
-import { JsonLd } from './json-ld';
 import { NewsInteractive } from './news-interactive';
 import { PageHeader } from './section-heading';
 import { cn } from '@/lib/utils';
 
 export async function NewsPage({ lang }: { lang: Lang }) {
   const t = getDictionary(lang);
-  const { today, time, events, news } = await publicContent(lang);
+  const [{ today, time, events, news }, weekly] = await Promise.all([
+    publicContent(lang, ['EVENT', 'NEWS']),
+    readWeeklySchedule(lang, t.schedule.weekly.items),
+  ]);
   const todayIso = dayKey(today);
-  const upcoming = getUpcomingEvents(6, t.schedule.weekly.items, events, today, time);
 
   return (
     <>
-      <JsonLd data={buildEventsJsonLd(lang, upcoming)} />
       <PageHeader title={t.news.title} subtitle={t.news.subtitle} />
 
       <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 md:py-20 lg:px-8">
@@ -26,7 +28,7 @@ export async function NewsPage({ lang }: { lang: Lang }) {
           todayIso={todayIso}
           special={events}
           time={time}
-          weeklyItems={t.schedule.weekly.items}
+          weekly={weekly}
           news={t.news}
           common={{
             share: t.common.share,
@@ -71,7 +73,7 @@ export async function NewsPage({ lang }: { lang: Lang }) {
                       </span>
                     </div>
                     <h3 className="mt-3 font-display text-base font-bold leading-snug text-foreground">
-                      {a.title}
+                      <Link href={detailPath(lang, 'NEWS', a.id)} className="hover:underline underline-offset-4">{a.title}</Link>
                     </h3>
                     <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
                       {a.description}

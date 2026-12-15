@@ -1,55 +1,23 @@
 'use client';
-import { useEffect, useRef, useState, useCallback } from 'react';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import { toast } from 'sonner';
 import {
-  ArrowUpRight,
-  ArrowRight,
-  ArrowUpDown,
-  CalendarDays,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  Copy,
-  FileText,
-  Heart,
-  Inbox,
-  LayoutDashboard,
-  LockKeyhole,
-  LogOut,
-  Megaphone,
-  Mic2,
-  Pencil,
-  Plus,
-  RefreshCw,
-  Search,
-  Trash2,
-  X,
+  ArrowUpRight, ArrowUpDown, CalendarDays, ChevronLeft, ChevronRight, FileText, Heart, Inbox,
+  LayoutDashboard, LockKeyhole, LogOut, Megaphone, Mic2, Pencil, Plus, RefreshCw, Search, Trash2, X,
 } from 'lucide-react';
 import { ThemeToggle } from '@/components/church/theme-toggle';
 import { adminLabels } from '@/lib/i18n/admin';
 import type { Lang, Translation } from '@/lib/i18n/config';
 import {
-  prayerStates,
-  contactStates,
-  kinds,
-  type InboxItem,
-  type Kind,
-  type PanelData,
-  type Post,
-  type Role,
+  type AdminList, type AdminSection, type EditorialDetail, type EditorialSummary,
+  type InboxItem, type InboxSummary, type Kind, type Role, contactStates, kinds, prayerStates,
 } from '@/lib/cms';
-import { Editor } from './editor';
+import { Editor, type SavedEditorial } from './editor';
+import { WeeklyEditor } from './weekly-editor';
 
-const sections = {
-  overview: LayoutDashboard,
-  NEWS: Megaphone,
-  EVENT: CalendarDays,
-  SERMON: Mic2,
-  prayer: Heart,
-  contact: Inbox,
-};
-type Section = keyof typeof sections;
+const api = '/api/admin';
+const sections = { overview: LayoutDashboard, NEWS: Megaphone, EVENT: CalendarDays, SERMON: Mic2, prayer: Heart, contact: Inbox, weekly: CalendarDays };
 type Props = {
   lang: Lang;
   role: Role | null;
@@ -57,251 +25,190 @@ type Props = {
   brand: string;
   theme: Translation['common']['theme'];
   categories: Translation['news']['categories'];
-  weekly: Translation['schedule']['weekly']['items'];
 };
-type DialogState =
-  { mode: 'edit'; kind: Kind; post?: Post } | { mode: 'delete'; record: Post | InboxItem };
-const api = '/api/admin';
-const pageSize = 8;
-function state(p: Post, today: string) {
+type Dialog = { mode: 'edit'; kind: Kind; post?: EditorialDetail } | { mode: 'delete'; record: EditorialSummary | InboxSummary } |
+  { mode: 'inbox'; record: InboxItem };
+
+const calendarDate = (date: string) => date ? date.split('-').reverse().join('.') : '—';
+function publicationState(p: EditorialSummary, today: string) {
   return !p.published ? 'draft' : p.kind !== 'EVENT' && p.day > today ? 'scheduled' : 'published';
 }
-const dayLabel = (day: string) => day.split('-').reverse().join('.');
-const stamp = (iso: string) => new Date(Date.parse(iso) + 5 * 3600000).toISOString();
-export function Panel({ lang, role, enabled, brand, theme, categories, weekly }: Props) {
+
+export function Panel({ lang, role, enabled, brand, theme, categories }: Props) {
   const t = adminLabels[lang];
-  const [data, setData] = useState<PanelData | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [data, setData] = useState<AdminList | null>(null);
   const [error, setError] = useState('');
-  const [tab, setTab] = useState<Section>('overview');
-  const [modal, setModal] = useState<DialogState | null>(null);
+  const [tab, setTab] = useState<AdminSection>('overview');
+  const [modal, setModal] = useState<Dialog | null>(null);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('');
-  const [ascending, setAscending] = useState(false);
+  const [order, setOrder] = useState<'0' | '1'>('0');
   const [page, setPage] = useState(0);
+  const [revision, setRevision] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [loadingDetail, setLoadingDetail] = useState(false);
+  const [listLoading, setListLoading] = useState(false);
   const ref = useRef<HTMLDialogElement>(null);
-  const today = stamp(new Date().toISOString()).slice(0, 10);
-  const go = (where: Section) => {
-    setTab(where);
-    setQuery('');
-    setFilter('');
-    setPage(0);
-    setAscending(false);
-  };
-  const load = useCallback(async () => {
-    try {
-      const res = await fetch(api, { cache: 'no-store' });
-      if (res.status === 401) {
-        window.location.reload();
-        return;
+  const detailRequest = useRef(0);
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Dushanbe' }).format(new Date());
+  const isInbox = tab === 'prayer' || tab === 'contact';
+
+  const refresh = () => setRevision((value) => value + 1);
+  useEffect(() => {
+    if (!role || tab === 'weekly') return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setListLoading(true);
+      try {
+        const res = await fetch(api + '?' + new URLSearchParams({ section: tab, page: String(page), status: filter, asc: order, q: query }),
+          { cache: 'no-store', signal: controller.signal });
+        if (controller.signal.aborted) return;
+        if (res.status === 401) return window.location.reload();
+        if (!res.ok) throw Error();
+        const result: AdminList = await res.json();
+        if (!controller.signal.aborted) setData(result);
+      } catch {
+        if (!controller.signal.aborted) setError(t.failed);
+      } finally {
+        if (!controller.signal.aborted) setListLoading(false);
       }
-      if (!res.ok) throw Error();
-      setData(await res.json());
-      setError('');
-    } catch {
-      setError(t.failed);
-    }
-  }, [t]);
+    }, query ? 220 : 0);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [role, tab, page, filter, order, query, revision, t.failed]);
+
   useEffect(() => {
-    if (!role) return;
-    const timer = setTimeout(() => void load(), 0);
-    const refresh = () => {
-      if (!document.hidden) void load();
-    };
-    document.addEventListener('visibilitychange', refresh);
-    return () => {
-      clearTimeout(timer);
-      document.removeEventListener('visibilitychange', refresh);
-    };
-  }, [role, load]);
-  useEffect(() => {
-    if (modal) ref.current?.showModal();
-    else ref.current?.close();
+    if (modal && !ref.current?.open) ref.current?.showModal();
+    else if (!modal && ref.current?.open) ref.current.close();
   }, [modal]);
-  async function send(action: { op: string; [key: string]: unknown }) {
-    if (busy) return;
-    setBusy(true);
+
+  function go(where: AdminSection, status = '') {
+    detailRequest.current++;
+    setLoadingDetail(false);
+    setTab(where);
+    setFilter(status);
+    setPage(0);
+    setOrder('0');
+    setQuery('');
+    setError('');
+    if (tab !== where) setData(null);
+  }
+
+  const send = useCallback(async (action: Record<string, unknown>, quiet = false): Promise<SavedEditorial | null> => {
     setError('');
     try {
-      const r = await fetch(api, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(action),
+      const res = await fetch(api, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(action),
       });
-      if (!r.ok) {
-        if (r.status === 401 && role) {
-          window.location.reload();
-          return;
-        }
-        setError(
-          r.status === 429
-            ? t.limited
-            : r.status === 409
-              ? t.conflict
-              : r.status === 401
-                ? t.wrong
-                : t.failed,
-        );
-        return;
+      if (!res.ok) {
+        if (res.status === 401 && role) { window.location.reload(); return null; }
+        setError(res.status === 429 ? t.limited : res.status === 409 ? t.conflict :
+          res.status === 401 ? t.wrong : t.failed);
+        return null;
       }
       if (action.op === 'login' || action.op === 'logout') {
         window.location.reload();
-        return;
+        return null;
       }
-      setModal(null);
-      toast.success(t.saved);
-      await load();
+      // Refresh the server list, but do not reload the browser or replace the open editor.
+      if (!quiet || action.op === 'newDraft') setRevision((value) => value + 1);
+      return res.json();
     } catch {
       setError(t.failed);
+      return null;
+    }
+  }, [role, t]);
+
+  async function command(action: Record<string, unknown>, close: boolean) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const result = await send(action);
+      if (result && close) setModal(null);
     } finally {
       setBusy(false);
     }
   }
-  const language = (
-    <a
-      className="lang-toggle"
-      href={'/admin?lang=' + (lang === 'ru' ? 'tj' : 'ru')}
-      aria-label={t.language}
-    >
-      {lang === 'ru' ? 'TJ' : 'RU'}
-    </a>
-  );
-  const logo = (
-    <a href={'/' + lang} className="wordmark">
-      <Image src="/images/logo-badge.png" width={46} height={46} alt="" />
-      <span>
-        {brand}
-        <small>{t.panel}</small>
-      </span>
-    </a>
-  );
-  const alert = error && (
-    <p role="alert" className="admin-error">
-      {error}
-    </p>
-  );
+
+  async function openDetail(record: EditorialSummary | InboxSummary) {
+    setError('');
+    setLoadingDetail(true);
+    const requestId = ++detailRequest.current;
+    try {
+      const view = 'titleRu' in record ? 'editorial' : record.kind;
+      const res = await fetch(api + '?' + new URLSearchParams({ view, id: record.id }), { cache: 'no-store' });
+      if (requestId !== detailRequest.current) return;
+      if (res.status === 401) return window.location.reload();
+      if (!res.ok) throw Error();
+      const item = await res.json();
+      if (requestId !== detailRequest.current) return;
+      if ('titleRu' in record) setModal({ mode: 'edit', kind: record.kind, post: item });
+      else setModal({ mode: 'inbox', record: item });
+    } catch {
+      if (requestId === detailRequest.current) setError(t.failed);
+    } finally {
+      if (requestId === detailRequest.current) setLoadingDetail(false);
+    }
+  }
+
+  const language = <a className="lang-toggle" href={'/admin?lang=' + (lang === 'ru' ? 'tj' : 'ru')} aria-label={t.language}>
+    {lang === 'ru' ? 'TJ' : 'RU'}
+  </a>;
+  const logo = <a href={'/' + lang} className="wordmark">
+    <Image src="/images/logo-badge.png" width={46} height={46} alt="" />
+    <span>{brand}<small>{t.panel}</small></span>
+  </a>;
+  const alert = error ? <p role="alert" className="admin-error">{error}</p> : null;
   if (!role)
     return (
       <main lang={lang === 'ru' ? 'ru' : 'tg'} className="cms sign-in">
         <section>
           {logo}
-          <div className="bar">
-            <span className="tile-icon">
-              <LockKeyhole />
-            </span>
-            {language}
-          </div>
+          <div className="bar"><span className="tile-icon"><LockKeyhole /></span>{language}</div>
           <h1>{t.signIn}</h1>
           <p className="hint">{enabled ? t.loginHint : t.disabled}</p>
           {enabled && (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void send({ op: 'login', password: new FormData(e.currentTarget).get('password') });
-              }}
-            >
-              <label>
-                {t.password}
-                <input
-                  type="password"
-                  required
-                  autoComplete="current-password"
-                  name="password"
-                  maxLength={256}
-                />
-              </label>
+            <form onSubmit={(e) => {
+              e.preventDefault();
+              void command({ op: 'login', password: new FormData(e.currentTarget).get('password') }, false);
+            }}>
+              <label>{t.password}<input type="password" required autoComplete="current-password" name="password" maxLength={256} /></label>
               {alert}
-              <button className="solid" disabled={busy}>
-                {t.login}
-                <ArrowRight />
-              </button>
+              <button className="solid" disabled={busy}>{t.login}</button>
             </form>
           )}
-          <a className="site-link" href={'/' + lang}>
-            {t.site}
-            <ArrowUpRight size={16} />
-          </a>
+          <a className="site-link" href={'/' + lang}>{t.site}<ArrowUpRight size={16} /></a>
         </section>
       </main>
     );
-  const posts = data?.posts ?? [],
-    inbox = data?.inbox ?? [];
-  const unread = inbox.filter((m) => m.status === 'NEW' || m.status === 'PENDING');
-  const newCount = (s: Section) => unread.filter((m) => m.kind === s).length;
-  const upcoming = posts.filter((p) => p.kind === 'EVENT' && p.published && p.day >= today);
+
+  const totals = data?.totals;
+  const current = data?.page ?? page;
+  const pageCount = data?.pageCount ?? 1;
+  const statusOptions = tab === 'prayer' ? prayerStates : tab === 'contact' ? contactStates :
+    ['draft', 'published', 'scheduled'] as const;
   const counts = [
-    { title: t.total, value: posts.length, Icon: FileText, where: 'overview' as const, status: '' },
-    {
-      title: t.published,
-      value: posts.filter((p) => state(p, today) === 'published').length,
-      Icon: CheckCircle2,
-      where: 'overview' as const,
-      status: 'published',
-    },
-    {
-      title: t.drafts,
-      value: posts.filter((p) => !p.published).length,
-      Icon: Pencil,
-      where: 'overview' as const,
-      status: 'draft',
-    },
-    role === 'pastor'
-      ? {
-          title: t.unread,
-          value: unread.length,
-          Icon: Inbox,
-          where: unread[0]?.kind ?? 'contact',
-          status: '',
-        }
-      : {
-          title: t.upcoming,
-          value: upcoming.length,
-          Icon: CalendarDays,
-          where: 'EVENT' as const,
-          status: '',
-        },
-  ];
-  const items: (Post | InboxItem)[] =
-    tab === 'prayer' || tab === 'contact'
-      ? inbox.filter((m) => m.kind === tab)
-      : posts.filter((p) => tab === 'overview' || p.kind === tab);
-  const rows = items.filter((r) => {
-    const match =
-      'message' in r
-        ? [r.name, r.email, r.message, r.phone]
-        : [r.titleRu, r.titleTj, r.bodyRu, r.bodyTj, r.speaker, r.day];
-    return (
-      (!filter || filter === ('message' in r ? r.status : state(r, today))) &&
-      match.join(' ').toLowerCase().includes(query.trim().toLowerCase())
-    );
-  });
-  if (ascending) rows.reverse();
-  const last = Math.max(0, Math.ceil(rows.length / pageSize) - 1),
-    current = Math.min(page, last);
-  const statusOptions =
-    tab === 'prayer'
-      ? prayerStates
-      : tab === 'contact'
-        ? contactStates
-        : (['draft', 'published', 'scheduled'] as const);
-  const open = (kind: Kind, post?: Post) => {
-    setError('');
-    setModal({ mode: 'edit', kind, post });
-  };
-  const remove = (record: Post | InboxItem) => {
-    setError('');
-    setModal({ mode: 'delete', record });
-  };
-  function nav(s: Section) {
+    { title: t.total, value: totals?.publications, Icon: FileText, where: 'overview', status: '' },
+    { title: t.published, value: totals?.published, Icon: Megaphone, where: 'overview', status: 'published' },
+    { title: t.drafts, value: totals?.drafts, Icon: Pencil, where: 'overview', status: 'draft' },
+    { title: role === 'pastor' ? t.unread : t.upcoming, value: role === 'pastor'
+      ? (totals?.prayer ?? 0) + (totals?.contact ?? 0) : totals?.upcoming,
+      Icon: role === 'pastor' ? Inbox : CalendarDays,
+      where: role === 'pastor' ? (totals?.prayer ? 'prayer' : 'contact') : 'EVENT',
+      status: role === 'pastor' ? (totals?.prayer ? 'PENDING' : 'NEW') : 'published' },
+  ] as const;
+  function nav(s: AdminSection) {
     const Icon = sections[s];
-    return (
-      <button key={s} onClick={() => go(s)} aria-current={tab === s ? 'page' : undefined}>
-        <Icon />
-        {t[s]}
-        {newCount(s) > 0 && <span>{newCount(s)}</span>}
-      </button>
-    );
+    const count = s === 'prayer' || s === 'contact' ? totals?.[s] ?? 0 : 0;
+    return <button key={s} onClick={() => go(s)} aria-current={tab === s ? 'page' : undefined}>
+      <Icon />{t[s]}{count > 0 && <span>{count}</span>}
+    </button>;
   }
+  function deletion(record: EditorialSummary | InboxSummary) {
+    return <button aria-label={t.remove} title={t.remove} className="icon-btn danger" onClick={() => setModal({ mode: 'delete', record })}>
+      <Trash2 />
+    </button>;
+  }
+
   return (
     <div className="cms admin-shell" lang={lang === 'ru' ? 'ru' : 'tg'}>
       <aside>
@@ -310,327 +217,136 @@ export function Panel({ lang, role, enabled, brand, theme, categories, weekly }:
           {nav('overview')}
           <small>{t.main}</small>
           {kinds.map(nav)}
-          {role === 'pastor' && (
-            <>
-              <small>{t.messages}</small>
-              {nav('prayer')}
-              {nav('contact')}
-            </>
-          )}
+          {nav('weekly')}
+          {role === 'pastor' && <><small>{t.messages}</small>{nav('prayer')}{nav('contact')}</>}
         </nav>
-        <a className="site-link" href={'/' + lang} target="_blank" rel="noopener noreferrer">
-          {t.site}
-          <ArrowUpRight />
-        </a>
+        <a className="site-link" href={'/' + lang} target="_blank" rel="noopener noreferrer">{t.site}<ArrowUpRight /></a>
       </aside>
       <main className="admin-body">
         <header className="bar">
-          <span className="admin-role">
-            <LockKeyhole />
-            {t[role]}
-          </span>
+          <span className="admin-role"><LockKeyhole />{t[role]}</span>
           <div className="row-tools">
             {language}
             <ThemeToggle labels={theme} />
-            <button className="icon-btn" title={t.refresh} aria-label={t.refresh} onClick={load}>
-              <RefreshCw />
-            </button>
-            <button className="soft" disabled={busy} onClick={() => send({ op: 'logout' })}>
-              <LogOut />
-              {t.logout}
-            </button>
+            <button className="icon-btn" title={t.refresh} aria-label={t.refresh} onClick={refresh}><RefreshCw /></button>
+            <button className="soft" disabled={busy} onClick={() => void command({ op: 'logout' }, false)}><LogOut />{t.logout}</button>
           </div>
         </header>
         <div className="admin-in">
           <div className="bar title-bar">
             <h1>{t[tab]}</h1>
-            {tab !== 'prayer' && tab !== 'contact' && (
-              <button className="solid" onClick={() => open(tab === 'overview' ? 'NEWS' : tab)}>
-                <Plus />
-                {t.add}
-              </button>
-            )}
+            {!isInbox && tab !== 'weekly' && <button className="solid" onClick={() => {
+              setError('');
+              setModal({ mode: 'edit', kind: tab === 'overview' ? 'NEWS' : tab });
+            }}><Plus />{t.add}</button>}
           </div>
           {!modal && alert}
-          {!data && !error && <p>{t.loading}</p>}
-          {data && (
-            <>
-              {tab === 'overview' && (
-                <section className="metric-row">
-                  {counts.map(({ title, value, Icon, where, status }) => (
-                    <button
-                      key={title}
-                      onClick={() => {
-                        go(where);
-                        setFilter(status);
-                      }}
-                    >
-                      <span className="tile-icon">
-                        <Icon />
-                      </span>
-                      <span>
-                        <b>{value}</b>
-                        {title}
-                      </span>
-                    </button>
-                  ))}
-                </section>
-              )}
-              <section className="records">
-                {tab === 'overview' && <h2>{t.recent}</h2>}
-                {(tab === 'prayer' || tab === 'contact') && <p className="hint">{t.private}</p>}
+          {tab === 'weekly' ? <WeeklyEditor t={t} lang={lang} categories={categories} /> : <>
+            {!data && !error && <p role="status">{t.loading}</p>}
+            {data && <>
+              {tab === 'overview' && <section className="metric-row">
+                {counts.map(({ title, value, Icon, where, status }) =>
+                  <button key={title} onClick={() => go(where, status)}>
+                    <span className="tile-icon"><Icon /></span><span><b>{value ?? '—'}</b>{title}</span>
+                  </button>)}
+              </section>}
+              <section className="records" aria-busy={listLoading}>
+                <h2>{tab === 'overview' ? t.recent : t[tab]}</h2>
+                {isInbox && <p className="hint">{t.private}</p>}
                 <div className="row-tools filters">
-                  <label>
-                    <Search />
-                    <input
-                      type="search"
-                      aria-label={t.search}
-                      placeholder={t.search}
-                      value={query}
-                      onChange={(e) => {
-                        setQuery(e.target.value);
-                        setPage(0);
-                      }}
-                    />
-                  </label>
-                  <select
-                    aria-label={t.filter}
-                    value={filter}
-                    onChange={(e) => {
-                      setFilter(e.target.value);
-                      setPage(0);
-                    }}
-                  >
+                  {!isInbox && <label>
+                    <Search /><input type="search" aria-label={t.search} placeholder={t.search} value={query} maxLength={140}
+                      onChange={(e) => { setQuery(e.target.value); setPage(0); }} />
+                  </label>}
+                  <select aria-label={t.filter} value={filter} onChange={(e) => { setFilter(e.target.value); setPage(0); }}>
                     <option value="">{t.all}</option>
-                    {statusOptions.map((s) => (
-                      <option key={s} value={s}>
-                        {t[s]}
-                      </option>
-                    ))}
+                    {statusOptions.map((s) => <option key={s} value={s}>{t[s]}</option>)}
                   </select>
-                  <button
-                    aria-label={t.sort}
-                    title={t.sort}
-                    aria-pressed={ascending}
-                    className="icon-btn"
-                    onClick={() => {
-                      setAscending((v) => !v);
-                      setPage(0);
-                    }}
-                  >
-                    <ArrowUpDown />
-                  </button>
+                  <button aria-label={t.sort} title={t.sort} aria-pressed={order === '1'} className="icon-btn"
+                    onClick={() => { setOrder((value) => value === '1' ? '0' : '1'); setPage(0); }}><ArrowUpDown /></button>
                 </div>
-                {!rows.length && (
-                  <div className="no-rows">
-                    <Inbox />
-                    <p>{t.nothing}</p>
-                    {(query || filter) && (
-                      <button onClick={() => go(tab)} className="soft">
-                        {t.clear}
-                      </button>
-                    )}
-                  </div>
-                )}
-                {rows.slice(current * pageSize, current * pageSize + pageSize).map((item) => {
-                  const del = (
-                    <button
-                      aria-label={t.remove}
-                      title={t.remove}
-                      className="icon-btn danger"
-                      onClick={() => remove(item)}
-                    >
-                      <Trash2 />
+                {loadingDetail && <p role="status">{t.loading}</p>}
+                {!data.posts.length && !data.inbox.length && <div className="no-rows">
+                  <Inbox /><p>{t.nothing}</p>
+                  {(query || filter) && <button onClick={() => go(tab)} className="soft">{t.clear}</button>}
+                </div>}
+                {data.posts.map((item) => {
+                  const Icon = sections[item.kind], status = publicationState(item, today);
+                  return <article className="post-row" key={item.id}>
+                    <span className="tile-icon"><Icon /></span>
+                    <button className="post-name" onClick={() => void openDetail(item)}>
+                      <strong>{(lang === 'ru' ? item.titleRu : item.titleTj) || item.titleRu || item.titleTj || t.untitled}</strong>
+                      <small>{t[item.kind]} · {calendarDate(item.day)} {item.kind === 'EVENT' && item.time}</small>
                     </button>
-                  );
-                  if ('message' in item) {
-                    const date = stamp(item.createdAt);
-                    return (
-                      <article className="message" key={item.id}>
-                        <div className="bar">
-                          <strong>{item.name || t.anonymous}</strong>
-                          <small>
-                            {dayLabel(date.slice(0, 10))} · {date.slice(11, 16)}
-                          </small>
-                        </div>
-                        <p>{item.message}</p>
-                        <div className="bar">
-                          <div className="row-tools">
-                            {item.email && (
-                              <>
-                                <a href={'mailto:' + item.email}>{item.email}</a>
-                                <button
-                                  className="icon-btn"
-                                  title={t.copy}
-                                  aria-label={t.copy}
-                                  onClick={async () => {
-                                    try {
-                                      await navigator.clipboard.writeText(item.email!);
-                                      toast.success(t.copied);
-                                    } catch {
-                                      toast.error(t.failed);
-                                    }
-                                  }}
-                                >
-                                  <Copy />
-                                </button>
-                              </>
-                            )}
-                            {item.phone}
-                          </div>
-                          <div className="row-tools">
-                            <select
-                              disabled={busy}
-                              aria-label={t.filter}
-                              value={item.status}
-                              onChange={(e) =>
-                                send({ op: item.kind, id: item.id, status: e.target.value })
-                              }
-                            >
-                              {(item.kind === 'prayer' ? prayerStates : contactStates).map((s) => (
-                                <option key={s} value={s}>
-                                  {t[s]}
-                                </option>
-                              ))}
-                            </select>
-                            {del}
-                          </div>
-                        </div>
-                      </article>
-                    );
-                  }
-                  const Icon = sections[item.kind],
-                    status = state(item, today);
-                  return (
-                    <article className="post-row" key={item.id}>
-                      <span className="tile-icon">
-                        <Icon />
-                      </span>
-                      <button className="post-name" onClick={() => open(item.kind, item)}>
-                        <strong>{lang === 'ru' ? item.titleRu : item.titleTj}</strong>
-                        <small>
-                          {t[item.kind]} · {dayLabel(item.day)} {item.kind === 'EVENT' && item.time}
-                        </small>
-                      </button>
-                      <span className={'state ' + status}>{t[status]}</span>
-                      <div className="row-tools">
-                        <button
-                          aria-label={t.edit}
-                          title={t.edit}
-                          className="icon-btn"
-                          onClick={() => open(item.kind, item)}
-                        >
-                          <Pencil />
-                        </button>
-                        {del}
-                      </div>
-                    </article>
-                  );
+                    <span className={'state ' + status}>{t[status]}{item.hasDraft && item.published ? ' · ' + t.draft : ''}</span>
+                    <div className="row-tools">
+                      <button aria-label={t.edit} title={t.edit} className="icon-btn" onClick={() => void openDetail(item)}><Pencil /></button>
+                      {deletion(item)}
+                    </div>
+                  </article>;
                 })}
-                {last > 0 && (
-                  <div className="row-tools pager">
-                    <button
-                      className="icon-btn"
-                      aria-label={t.back}
-                      disabled={!current}
-                      onClick={() => setPage(current - 1)}
-                    >
-                      <ChevronLeft />
-                    </button>
-                    {current + 1} / {last + 1}
-                    <button
-                      className="icon-btn"
-                      aria-label={t.next}
-                      disabled={current === last}
-                      onClick={() => setPage(current + 1)}
-                    >
-                      <ChevronRight />
-                    </button>
-                  </div>
-                )}
+                {data.inbox.map((item) => <article className="post-row" key={item.id}>
+                  <span className="tile-icon">{item.kind === 'prayer' ? <Heart /> : <Inbox />}</span>
+                  <button className="post-name" onClick={() => void openDetail(item)}>
+                    <strong>{t[item.kind]} · {item.id.slice(-6)}</strong>
+                    <small>{new Intl.DateTimeFormat(lang === 'ru' ? 'ru' : 'tg', {
+                      dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Dushanbe',
+                    }).format(new Date(item.createdAt))}</small>
+                  </button>
+                  <span>{t[item.status as keyof typeof t] ?? item.status}</span>
+                  <div className="row-tools"><button className="soft" onClick={() => void openDetail(item)}>{t.open}</button></div>
+                </article>)}
+                {pageCount > 1 && <div className="row-tools pager">
+                  <button className="icon-btn" aria-label={t.back} disabled={!current || listLoading}
+                    onClick={() => setPage(current - 1)}><ChevronLeft /></button>
+                  {current + 1} / {pageCount}
+                  <button className="icon-btn" aria-label={t.next} disabled={current + 1 >= pageCount || listLoading}
+                    onClick={() => setPage(current + 1)}><ChevronRight /></button>
+                </div>}
               </section>
-              {tab === 'overview' && (
-                <section className="admin-lower">
-                  <div className="shortcuts">
-                    <h2>{t.quick}</h2>
-                    {kinds.map((k) => (
-                      <button key={k} onClick={() => open(k)}>
-                        {t[k]}
-                        <Plus />
-                      </button>
-                    ))}
-                  </div>
-                  <div>
-                    <h2>{t.week}</h2>
-                    {weekly.map((w) => (
-                      <div key={w.title} className="bar">
-                        <span>{w.title}</span>
-                        <small>
-                          {w.day} · {w.time}
-                        </small>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              )}
-            </>
-          )}
+            </>}
+          </>}
         </div>
       </main>
-      <dialog
-        ref={ref}
-        aria-label={modal?.mode === 'edit' ? t.edit : t.remove}
-        onCancel={(e) => {
-          e.preventDefault();
-          if (!busy) setModal(null);
-        }}
-      >
-        {modal?.mode === 'edit' && (
-          <Editor
-            kind={modal.kind}
-            post={modal.post}
-            busy={busy}
-            t={t}
-            today={today}
-            labels={categories}
-            close={() => {
-              if (!busy) setModal(null);
-            }}
-            save={(entry) =>
-              send(
-                modal.post
-                  ? { op: 'update', id: modal.post.id, updatedAt: modal.post.updatedAt, data: entry }
-                  : { op: 'create', data: entry },
-              )
-            }
-          />
-        )}
-        {modal?.mode === 'delete' && (
-          <div className="confirm">
-            <h2>{t.confirm}</h2>
-            <div className="row-tools">
-              <button className="soft" onClick={() => setModal(null)}>
-                <X />
-                {t.cancel}
-              </button>
-              <button
-                className="solid red"
-                disabled={busy}
-                onClick={() => {
-                  const r = modal.record;
-                  void send(
-                    'message' in r
-                      ? { op: 'erase', id: r.id, kind: r.kind }
-                      : { op: 'remove', id: r.id, updatedAt: r.updatedAt },
-                  );
-                }}
-              >
-                <Trash2 />
-                {t.remove}
-              </button>
-            </div>
+      <dialog ref={ref} aria-label={modal?.mode === 'edit' ? t.edit : modal?.mode === 'inbox' ? t.open : t.remove}
+        onCancel={(e) => { e.preventDefault(); if (!busy && modal?.mode !== 'edit') setModal(null); }}>
+        {modal?.mode === 'edit' && <Editor kind={modal.kind} post={modal.post} lang={lang} t={t} today={today}
+          labels={categories} close={() => { setModal(null); setError(''); refresh(); }} mutate={send} />}
+        {modal?.mode === 'inbox' && <div className="message">
+          <div className="bar">
+            <h2>{modal.record.name || t.anonymous}</h2>
+            <button className="icon-btn" aria-label={t.cancel} onClick={() => setModal(null)}><X /></button>
           </div>
-        )}
+          <p className="whitespace-pre-wrap">{modal.record.message}</p>
+          {modal.record.email && <p><a href={'mailto:' + modal.record.email}>{modal.record.email}</a></p>}
+          {modal.record.phone && <p>{modal.record.phone}</p>}
+          <div className="row-tools">
+            <select aria-label={t.filter} value={modal.record.status} disabled={busy} onChange={async (e) => {
+              const status = e.target.value, record = modal.record;
+              setBusy(true);
+              try {
+                if (await send({ op: record.kind, id: record.id, status }))
+                  setModal((current) => current?.mode === 'inbox' && current.record.id === record.id
+                    ? { mode: 'inbox', record: { ...record, status } } : current);
+              } finally { setBusy(false); }
+            }}>
+              {(modal.record.kind === 'prayer' ? prayerStates : contactStates).map((s) => <option key={s} value={s}>{t[s]}</option>)}
+            </select>
+            {deletion(modal.record)}
+          </div>
+        </div>}
+        {modal?.mode === 'delete' && <div className="confirm">
+          <h2>{t.confirm}</h2>
+          <div className="row-tools">
+            <button className="soft" disabled={busy} onClick={() => setModal(null)}><X />{t.cancel}</button>
+            <button className="solid red" disabled={busy} onClick={() => {
+              const r = modal.record;
+              void command('titleRu' in r
+                ? { op: 'remove', id: r.id, updatedAt: r.updatedAt, draftVersion: r.draftVersion }
+                : { op: 'erase', id: r.id, kind: r.kind }, true);
+            }}><Trash2 />{t.remove}</button>
+          </div>
+        </div>}
         {modal && alert}
       </dialog>
     </div>

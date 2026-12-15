@@ -1,16 +1,19 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { DEFAULT_LANG, isValidLang, isValidPage, type Lang } from '@/lib/i18n/config';
+import { isValidLang, isValidPage } from '@/lib/i18n/config';
+import { preferredLocale } from '@/lib/i18n/locale-preference';
 
-function detectLocale(request: NextRequest): Lang {
-  const cookieLang = request.cookies.get('preferred-lang')?.value;
-  if (cookieLang && isValidLang(cookieLang)) {
-    return cookieLang;
-  }
-  const acceptLang = request.headers.get('accept-language')?.toLowerCase() ?? '';
-  if (acceptLang.includes('tg') || acceptLang.includes('tj')) {
-    return 'tj';
-  }
-  return DEFAULT_LANG;
+function redirectWithLocale(request: NextRequest, destination: string) {
+  const lang = preferredLocale(
+    request.cookies.get('preferred-lang')?.value,
+    request.headers.get('accept-language') ?? '',
+  );
+  const url = request.nextUrl.clone();
+  url.pathname = `/${lang}${destination}`;
+  const response = NextResponse.redirect(url);
+  // Preference is user-specific; never share this redirect across visitors.
+  response.headers.set('Cache-Control', 'private, no-store');
+  response.headers.set('Vary', 'Accept-Language, Cookie');
+  return response;
 }
 
 export function proxy(request: NextRequest) {
@@ -18,10 +21,7 @@ export function proxy(request: NextRequest) {
 
   // Redirect root `/` to `/ru` or `/tj`
   if (pathname === '/') {
-    const lang = detectLocale(request);
-    const url = request.nextUrl.clone();
-    url.pathname = `/${lang}`;
-    return NextResponse.redirect(url);
+    return redirectWithLocale(request, '');
   }
 
   // Normalize `/ru/home` or `/tj/home` to `/ru` or `/tj`
@@ -34,10 +34,7 @@ export function proxy(request: NextRequest) {
   // Redirect bare known pages (e.g. `/about`, `/schedule`) to `/${lang}/${page}`
   const trimmed = pathname.replace(/^\/+|\/+$/g, '');
   if (trimmed && !trimmed.includes('/') && !isValidLang(trimmed) && isValidPage(trimmed)) {
-    const lang = detectLocale(request);
-    const url = request.nextUrl.clone();
-    url.pathname = trimmed === 'home' ? `/${lang}` : `/${lang}/${trimmed}`;
-    return NextResponse.redirect(url);
+    return redirectWithLocale(request, trimmed === 'home' ? '' : `/${trimmed}`);
   }
 
   return NextResponse.next();

@@ -626,3 +626,19 @@
     padding-inline: 0;
   }
 }
+
+.cms .slot-activation {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cms .slot-activation input[type='checkbox'] {
+  accent-color: var(--primary);
+  min-height: 18px;
+  height: 18px;
+  width: 18px;
+}
+.cms input[aria-invalid='true'],
+.cms textarea[aria-invalid='true'] {
+  border-color: var(--destructive);
+}

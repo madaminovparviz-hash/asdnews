@@ -1,3 +1,5 @@
+import { detailPath, eventLink } from '@/lib/content-links';
+import { readWeeklySchedule } from '@/lib/weekly-schedule';
 import { publicContent } from '@/lib/publications';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -12,29 +14,97 @@ import {
 
 } from 'lucide-react';
 import { getDictionary, pathFor, type Lang } from '@/lib/i18n/config';
-import { CATEGORY_STYLES,dayKey, formatEventDate, getUpcomingEvents } from '@/lib/events';
+import { CATEGORY_STYLES, addDays, dayKey, formatEventDate, getPrincipalServices, getUpcomingEvents } from '@/lib/events';
+import { MAP_DIRECTIONS_URL } from '@/lib/site';
 import { FadeIn } from './fade-in';
-import {HomeHero} from './home-hero';
-import { NextServiceCard } from './next-service-card';
+import { HomeHero, type VisitMeeting } from './home-hero';
 import { SectionHeading } from './section-heading';
 import { cn } from '@/lib/utils';
 
 export async function HomePage({ lang }: { lang: Lang }) {
   const t = getDictionary(lang);
-  const {today,time,events,sermons}=await publicContent(lang);
-  const upcoming = getUpcomingEvents(3, t.schedule.weekly.items, events,today,time);
+  const [{today,time,events,sermons}, weekly] = await Promise.all([
+    publicContent(lang, ['EVENT', 'SERMON']),
+    readWeeklySchedule(lang, t.schedule.weekly.items),
+  ]);
+  const upcoming = getUpcomingEvents(3, weekly, events, today, time);
+  const services = getPrincipalServices(weekly, today, time);
+  const first = services[0];
+  const meeting: VisitMeeting | undefined = first && {
+    dayLabel: t.common.days[(first.date.getDay() + 6) % 7] + ', ' + formatEventDate(first.date, t.common.monthsGenitive),
+    slots: services,
+    address: t.home.nextService.address,
+    directionsUrl: MAP_DIRECTIONS_URL,
+    isThisSaturday: first.date.getDay() === 6 && dayKey(first.date) <= dayKey(addDays(today, 6)),
+  };
   const sermonImages = ['/images/sermon-1.jpg', '/images/sermon-2.jpg', '/images/sermon-3.jpg'];
 
   const cards=sermons.length ? sermons.map(p=>({
-    id:p.id, title:p.title,summary:p.description,speaker:p.speaker,
+    id:p.id, href:detailPath(lang, 'SERMON', p.id), title:p.title,summary:p.description,speaker:p.speaker,
     dateLabel:p.day.split('-').reverse().join('.'),duration:'',imageAlt:'',cover:p.cover,video:p.video
-  })):t.home.sermons.items.map((s,i)=>({...s,id:String(i),cover:sermonImages[i],dateLabel:'',video:''}));
+  })):t.home.sermons.items.map((s,i)=>({...s,id:String(i),href:null,cover:sermonImages[i],dateLabel:'',video:''}));
 
   return (
     <>
-      <HomeHero lang={lang} hero={t.home.hero}/>
-      <NextServiceCard lang={lang} service={t.home.nextService} months={t.common.monthsGenitive}
-        countdown={t.common.countdown} directions={t.common.directions} initialTime={new Date().getTime()}/>
+      <HomeHero
+        lang={lang}
+        hero={t.home.hero}
+        common={t.common}
+        address={t.home.nextService.address}
+        meeting={meeting}
+      />
+
+      {/* ---------- Upcoming events preview ---------- */}
+      <section className="bg-secondary/60">
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 md:py-24 lg:px-8">
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <SectionHeading
+              align="left"
+              eyebrow={t.home.events.eyebrow}
+              title={t.home.events.title}
+              subtitle={t.home.events.subtitle}
+            />
+            <Link
+              href={pathFor(lang, 'news')}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {t.home.events.cta}
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
+          <div className="mt-10 grid gap-5 md:grid-cols-3">
+            {upcoming.map((ev, i) => (
+              <FadeIn key={ev.id} delay={i * 100}>
+                <Link href={eventLink(lang, ev)} className="flex h-full gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm transition-shadow hover:shadow-md">
+                  <div className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
+                    <span className="font-display text-xl font-extrabold leading-none">{ev.date.getDate()}</span>
+                    <span className="mt-0.5 text-[11px] font-medium uppercase tracking-wide opacity-90">
+                      {t.common.months[ev.date.getMonth()].slice(0, 3)}
+                    </span>
+                  </div>
+                  <div className="min-w-0">
+                    <span
+                      className={cn(
+                        'inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-semibold',
+                        CATEGORY_STYLES[ev.category].chip,
+                      )}
+                    >
+                      {t.news.categories[ev.category]}
+                    </span>
+                    <h3 className="mt-2 line-clamp-2 font-semibold leading-snug text-foreground">
+                      {ev.title}
+                    </h3>
+                    <p className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                      {formatEventDate(ev.date, t.common.monthsGenitive)} · {ev.time}
+                    </p>
+                  </div>
+                </Link>
+              </FadeIn>
+            ))}
+          </div>
+        </div>
+      </section>
 
       {/* ---------- Welcome ---------- */}
       <section className="welcome">
@@ -115,7 +185,7 @@ export async function HomePage({ lang }: { lang: Lang }) {
             <div className="relative z-10 flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
               <div className="max-w-2xl">
                 <span className="inline-flex items-center gap-2 rounded-full border border-gold/50 bg-gold/15 px-3.5 py-1 text-xs font-bold uppercase tracking-[0.16em] text-gold">
-                  <Radio className="h-3.5 w-3.5 animate-pulse" aria-hidden="true" />
+                  <Radio className="h-3.5 w-3.5" aria-hidden="true" />
                   {t.onevoice.badge}
                 </span>
                 <h2 className="mt-3 font-display text-2xl font-bold tracking-tight text-white sm:text-3xl md:text-4xl">
@@ -141,10 +211,10 @@ export async function HomePage({ lang }: { lang: Lang }) {
       </section>
 
       {/* ---------- Sermons ---------- */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 md:py-24 lg:px-8">
+      <section id="sermons" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 md:py-24 lg:px-8">
         <SectionHeading
           eyebrow={t.meta.brandCity}
-          title={t.home.sermons.title}
+          title={sermons.length ? t.home.sermons.title : t.home.sermons.featured}
           subtitle={t.home.sermons.subtitle}
         />
         <div className="mt-12 grid gap-6 md:grid-cols-3">
@@ -159,9 +229,6 @@ export async function HomePage({ lang }: { lang: Lang }) {
                     sizes="(min-width: 768px) 33vw, 100vw"
                     className="object-cover transition-transform duration-500 group-hover:scale-105"
                   />
-                  {sermon.duration&&<span className="absolute bottom-3 right-3 rounded-full bg-navy/80 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur">
-                    {sermon.duration}
-                  </span>}
                   {sermon.video&&<a className="absolute inset-0 grid place-items-center bg-black/20" href={sermon.video} target="_blank" rel="noopener noreferrer" aria-label={sermon.title}>
                     <span className="grid h-14 w-14 place-items-center rounded-full bg-white text-navy"><Play className="fill-current" /></span>
                   </a>}
@@ -172,7 +239,7 @@ export async function HomePage({ lang }: { lang: Lang }) {
                     {sermon.dateLabel}
                   </p>}
                   <h3 className="mt-2 font-display text-lg font-bold leading-snug text-foreground">
-                    {sermon.title}
+                    {sermon.href ? <Link href={sermon.href} className="hover:underline underline-offset-4">{sermon.title}</Link> : sermon.title}
                   </h3>
                   <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{sermon.summary}</p>
                   {sermon.speaker&&<p className="mt-4 flex items-center gap-2.5 border-t border-border/70 pt-4">
@@ -186,66 +253,15 @@ export async function HomePage({ lang }: { lang: Lang }) {
             </FadeIn>
           ))}
         </div>
-        <div className="mt-10 text-center">
+        <div className="mt-8 text-center">
+          {!sermons.some((item) => item.video) && <p className="mb-4 text-sm text-muted-foreground">{t.home.sermons.noVideo}</p>}
           <Link
             href={pathFor(lang, 'schedule')}
             className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-border bg-card px-6 text-sm font-semibold text-foreground shadow-sm transition-all hover:border-gold/50 hover:bg-gold-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            {t.home.sermons.cta}
+            {t.home.hero.checkSchedule}
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
-        </div>
-      </section>
-
-      {/* ---------- Upcoming events preview ---------- */}
-      <section className="bg-secondary/60">
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 md:py-24 lg:px-8">
-          <div className="flex flex-wrap items-end justify-between gap-6">
-            <SectionHeading
-              align="left"
-              eyebrow={t.common.today}
-              title={t.home.events.title}
-              subtitle={t.home.events.subtitle}
-            />
-            <Link
-              href={pathFor(lang, 'news')}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              {t.home.events.cta}
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-          </div>
-          <div className="mt-10 grid gap-5 md:grid-cols-3">
-            {upcoming.map((ev, i) => (
-              <FadeIn key={ev.id} delay={i * 100}>
-                <Link href={pathFor(lang,'news')+'#'+dayKey(ev.date)} className="flex h-full gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm transition-shadow hover:shadow-md">
-                  <div className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
-                    <span className="font-display text-xl font-extrabold leading-none">{ev.date.getDate()}</span>
-                    <span className="mt-0.5 text-[11px] font-medium uppercase tracking-wide opacity-90">
-                      {t.common.months[ev.date.getMonth()].slice(0, 3)}
-                    </span>
-                  </div>
-                  <div className="min-w-0">
-                    <span
-                      className={cn(
-                        'inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-semibold',
-                        CATEGORY_STYLES[ev.category].chip,
-                      )}
-                    >
-                      {t.news.categories[ev.category]}
-                    </span>
-                    <h3 className="mt-2 line-clamp-2 font-semibold leading-snug text-foreground">
-                      {ev.title}
-                    </h3>
-                    <p className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                      {formatEventDate(ev.date, t.common.monthsGenitive)} · {ev.time}
-                    </p>
-                  </div>
-                </Link>
-              </FadeIn>
-            ))}
-          </div>
         </div>
       </section>
 

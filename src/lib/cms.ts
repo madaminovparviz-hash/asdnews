@@ -61,3 +61,38 @@ export type InboxItem = {
   status: string;
 };
 export type PanelData = { posts: Post[]; inbox: InboxItem[] };
+
+/** Draft text may be incomplete; never pass this schema to the public write path. */
+export const publicationDraft = publication.omit({ published: true }).extend({
+  titleRu: z.string().trim().max(140),
+  titleTj: z.string().trim().max(140),
+  bodyRu: z.string().trim().max(3000),
+  bodyTj: z.string().trim().max(3000),
+  day: z.union([z.literal(''), z.iso.date()]),
+  time: z.union([z.literal(''), z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)]),
+  video: z.string().trim().max(500),
+});
+export type DraftEntry = z.infer<typeof publicationDraft>;
+export type EditorialVersion = { updatedAt: string; draftVersion: string | null };
+export type RevisionItem = {
+  id: string;
+  createdAt: string;
+  role: Role;
+};
+export type EditorialDetail = EditorialVersion & {
+  id: string;
+  published: boolean;
+  data: DraftEntry;
+  revisions: RevisionItem[];
+};
+type PostSummary = Pick<Post, 'id' | 'kind' | 'titleRu' | 'titleTj' | 'published' | 'day' | 'time' | 'updatedAt'>;
+export type EditorialSummary = PostSummary & { hasDraft: boolean; draftVersion: string | null };
+export type InboxSummary = Pick<InboxItem, 'id' | 'kind' | 'status' | 'createdAt'>;
+export type AdminSection = 'overview' | Kind | 'prayer' | 'contact' | 'weekly';
+export type AdminList = {
+  posts: EditorialSummary[];
+  inbox: InboxSummary[];
+  page: number;
+  pageCount: number;
+  totals: { publications: number; published: number; drafts: number; upcoming: number; prayer: number; contact: number };
+};

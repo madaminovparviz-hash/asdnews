@@ -27,7 +27,7 @@ export function SiteFooter({ lang }: { lang: Lang }) {
               <span className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white p-1 shadow-md ring-1 ring-gold/60">
                 <Image
                   src="/images/logo-badge.png"
-                  alt={t.meta.brand}
+                  alt=""
                   width={44}
                   height={44}
                   className="h-full w-full object-contain"
@@ -87,17 +87,13 @@ export function SiteFooter({ lang }: { lang: Lang }) {
             <h3 className="font-display text-sm font-bold uppercase tracking-[0.14em] text-gold">
               {t.footer.serviceTimes}
             </h3>
-            <ul className="mt-4 space-y-3">
-              {t.footer.serviceTimesList.map((item) => (
-                <li key={item.label} className="flex items-start gap-2.5 text-sm text-white/75">
-                  <Clock className="mt-0.5 h-4 w-4 shrink-0 text-gold/80" aria-hidden="true" />
-                  <span>
-                    {item.label}
-                    <span className="block text-xs font-semibold text-white/90">{item.time}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <Link
+              href={pathFor(lang, 'schedule')}
+              className="mt-4 flex w-fit min-h-11 items-center gap-2.5 rounded text-sm font-semibold text-white/90 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+            >
+              <Clock className="h-4 w-4 shrink-0 text-gold/80" aria-hidden="true" />
+              {t.home.hero.checkSchedule}
+            </Link>
           </div>
 
           {/* Contacts */}
